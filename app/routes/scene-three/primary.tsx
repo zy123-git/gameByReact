@@ -4,12 +4,17 @@ import { Physics } from '@react-three/rapier';
 import { KeyboardControls } from '@react-three/drei';
 
 import styles from "./primary.module.css"
-import BlockStart from "./blockStart/basic"
+import BlockStart from "./block/basic"
 import BasicLights from "./lights/basicLights"
 import Player from './player/basicPlayer';
 import Effects from './effects/basic';
+import Interface from './interface/basic';
+import useGame from './stroe/useGame';
 
 export default function home() {
+  const blocksCount = useGame((state)=>state.blocksCount)
+  const blocksSeed = useGame((state)=>state.blocksSeed)
+
   return <>
     <div className={styles.primary}>
       <KeyboardControls
@@ -35,12 +40,13 @@ export default function home() {
           <color attach="background" args={['#f5f3de']} />
           <BasicLights />
           <Physics>
-            <BlockStart />
+            <BlockStart count={blocksCount} seed={blocksSeed}/>
             <Player></Player>
           </Physics>   
 
           <Effects></Effects>        
         </Canvas>
+        <Interface></Interface>
       </KeyboardControls>
       
     </div>

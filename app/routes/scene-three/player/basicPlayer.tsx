@@ -1,8 +1,10 @@
-import { RigidBody,RapierRigidBody,useRapier } from "@react-three/rapier";
+import { RigidBody,RapierRigidBody,useRapier,BallCollider} from "@react-three/rapier";
 import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls } from "@react-three/drei";
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, use } from "react";
 import * as THREE from "three"
+import useGame from "../stroe/useGame";
+import Ball from "./ball";
 
 export default function Player(){
     const [subscribeKeys, getKeys] = useKeyboardControls()
@@ -10,6 +12,11 @@ export default function Player(){
     const { rapier, world } = useRapier()
     const [smoothedCameraPosition] = useState(()=>new THREE.Vector3)
     const [smoothedCameraTarget] = useState(()=>new THREE.Vector3)
+
+    const start = useGame((state)=>state.start)
+    const end = useGame((state)=>state.end)
+    const restart = useGame((state)=>state.restart)
+    const blocksCount = useGame((state)=>state.blocksCount)
 
     const jump = ()=>{
         if (!body.current) return
@@ -23,18 +30,43 @@ export default function Player(){
             body.current.applyImpulse({x:0,y:0.5,z:0},true)
     }
 
+    const reset = ()=>{
+        body.current?.setTranslation({x:0,y:0,z:0},true)
+        body.current?.setLinvel({x:0,y:0,z:0},true)
+        body.current?.setAngvel({x:0,y:0,z:0},true)
+    }
+
     useEffect(()=>{
+        const unsubscribeRestart = useGame.subscribe(
+            (state)=>{
+                return state.phase
+            },
+            (value)=>{
+                if(value=='ready')
+                    reset()
+            }
+        )
+
         const unsubscribeJump = subscribeKeys(
-        (state)=>{//监听器
-            return state.jump
-        },
-        (value)=>{//响应函数
-            if(value)
-                jump()
-        }) 
+            (state)=>{//监听器
+                return state.jump
+            },
+            (value)=>{//响应函数
+                if(value)
+                    jump()
+            }
+        ) 
+
+        const unsubscribeKeys = subscribeKeys(
+            ()=>{
+                start()
+            }
+        )
 
         return ()=>{
             unsubscribeJump()
+            unsubscribeKeys()
+            unsubscribeRestart()
         }
     },[])
 
@@ -45,7 +77,7 @@ export default function Player(){
         const torque = {x:0,y:0,z:0}
 
         const impulseStrength = delta * 0.6
-        const torqueStrength =  delta * 0.2
+        const torqueStrength =  delta * 0.1
 
         if(forward){
             impulse.z += impulseStrength
@@ -79,22 +111,27 @@ export default function Player(){
         state.camera.position.copy(smoothedCameraPosition)
         state.camera.lookAt(smoothedCameraTarget)
 
+        //终点检测
+        if(bodyPosition.z > blocksCount*4+2) 
+            end()
+
+        //掉落检测
+        if(bodyPosition.y < -4)
+            end()
     })
 
     return<>
         <RigidBody
             ref={body}
-            colliders="ball"
+            colliders={false}
             position={[0,1,0]}
             restitution={0.2}
             friction={1}
             angularDamping={0.5}
             linearDamping={0.5}
         >
-            <mesh castShadow>
-                <icosahedronGeometry args={[0.3,1]}></icosahedronGeometry>
-                <meshStandardMaterial flatShading color="mediumpurple"></meshStandardMaterial>
-            </mesh>
+            <BallCollider args={[0.3]} restitution={0.2} friction={1}></BallCollider>
+            <Ball />
         </RigidBody>
             
     </>

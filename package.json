@@ -20,7 +20,8 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router": "^8.5.1",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "zustand": "4.3"
   },
   "devDependencies": {
     "@react-router/dev": "^8.5.1",

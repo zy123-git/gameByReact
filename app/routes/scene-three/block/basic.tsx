@@ -16,12 +16,12 @@ function BlockStart({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple })
     return <group position={ position }>
         <Float floatIntensity={0.5} rotationIntensity={0.5}>
             <Text
-                font="/fonts/kenpixel.ttf"
+                font="/fonts/ChillCalligraphyChunQiu_ChenFeng.ttf"
                 scale={0.2}
                 position={[-0.75,0.65,0]}
                 rotation-y={Math.PI-0.25}
             >
-                Marble Race
+                游戏开始
                 <meshBasicMaterial toneMapped={false} side={THREE.DoubleSide} />
             </Text>
         </Float>
@@ -190,16 +190,26 @@ function BlockEnd({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple }){
             const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
             materials.forEach((mat) => {
                 const m = mat as THREE.MeshStandardMaterial
-                console.log("原自发光强度："+m.emissiveIntensity)
 
                 if (m.emissiveMap) {
-                    m.emissiveIntensity = 1   // 1 = 模型原值，0.3~0.6 通常比较自然
+                    m.emissiveIntensity = 5   // 1 = 模型原值，0.3~0.6 通常比较自然
                 }
             })
         })
    }, [hub])
 
    return <group position={ position }>
+        <Float floatIntensity={0.5} rotationIntensity={0.5}>
+            <Text
+                font="/fonts/ChillCalligraphyChunQiu_ChenFeng.ttf"
+                scale={0.2}
+                position={[-0.75,0.65,0]}
+                rotation-y={Math.PI-0.25}
+            >
+                这里就是终点了
+                <meshBasicMaterial toneMapped={false} side={THREE.DoubleSide} />
+            </Text>
+        </Float>
         <mesh  
           geometry={boxGeometry}
           scale={[4,0.2,4]}
@@ -260,7 +270,7 @@ function Bounds({length=1}){
     </>
 }
 
-export default function Cell({ count = 5 }){
+export default function Cell({ count = 5 , seed=0}){
     const types = [ BlockSpinner, BlockLimo, BlockAxe ]
 
     const blocks = useMemo(()=>{
@@ -272,7 +282,8 @@ export default function Cell({ count = 5 }){
         }
 
         return blocks
-    },[count,types])
+    },[count,types,seed])
+
     return <>
         <BlockStart position={[0,0,0]}></BlockStart>
         { blocks.map((Block, index)=>(

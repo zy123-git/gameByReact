@@ -1,0 +1,51 @@
+.interface {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  font-family: "ChillCalligraphy", sans-serif;
+  pointer-events: none;
+}
+
+.time {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 28px;
+  padding: 18px 72px;
+  min-width: 320px;
+  text-align: center;
+
+  font-size: 52px;
+  line-height: 1;
+  letter-spacing: 2px;
+  color: #ffffff;
+
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 14px;
+  backdrop-filter: blur(4px);
+}
+
+.reset {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+
+  padding: 14px 56px;
+  text-align: center;
+  font-size: 30px;
+  color: #ffffff;
+
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  pointer-events: auto;
+
+  transition: background 0.2s ease;
+}
+
+.reset:hover {
+  background: rgba(0, 0, 0, 0.4);
+}
