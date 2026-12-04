@@ -1,35 +1,38 @@
-import * as THREE from "three"
-import { useMemo, useRef } from "react"
-import { useFrame } from "@react-three/fiber"
-import { outerVertexShader, outerFragmentShader } from "../shaders/ballOuter"
+import * as THREE from "three/webgpu"
+import { useEffect, useMemo } from "react"
+import {
+    cameraPosition, clamp, dot, float, min, normalWorld, positionWorld, pow, vec3, vec4,
+} from "three/tsl"
+
+const remap = (x: any, a: number, b: number, c: number, d: number) =>
+    clamp(x, Math.min(a, b), Math.max(a, b)).sub(a).div(b - a).mul(d - c).add(c)
+
+function createOuterMaterial() {
+    const normal = normalWorld.normalize()
+    const viewDir = cameraPosition.sub(positionWorld).normalize()
+
+    // ---- 玻璃：菲涅尔（对应原 outerFragmentShader 的最终输出）----
+    const distanceFac0 = float(1.0).sub(clamp(dot(normal, viewDir), 0.0, 1.0))
+    const distanceFac1 = remap(distanceFac0, 0.0, 0.86, 0.05, 1.0)
+    const distanceFac2 = remap(distanceFac0, 0.92, 1.0, 1.0, 0.0)
+    const fresnel = pow(min(distanceFac1, distanceFac2), 2.0)
+
+    const material = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false })
+    // 原 GLSL 最终把颜色写死为白色，只保留菲涅尔透明度
+    material.colorNode = vec4(vec3(1.0), fresnel)
+    material.toneMapped = false
+
+    return material
+}
 
 export default function BallOuter(){
-    const materialRef = useRef<THREE.ShaderMaterial>(null)
-    const uniforms = useMemo(() => ({
-        uColorA:    { value: new THREE.Color('#f4482a')},
-        uColorC:    { value: new THREE.Color('#d9c147') },
-        uGlassTint: { value: new THREE.Color('#f6ff7c') },
-        uTime:      { value: 0 },
-        uScale:     { value: 8 },
-        uDensity:   { value: 1.6 },
-    }), [])
+    const material = useMemo(createOuterMaterial, [])
 
-    useFrame((state) => {
-        if (materialRef.current)
-            materialRef.current.uniforms.uTime.value = state.clock.elapsedTime
-    })
+    useEffect(() => () => material.dispose(), [material])
 
     return (
-        <mesh castShadow renderOrder={1}>
+        <mesh castShadow renderOrder={1} material={material}>
             <icosahedronGeometry args={[0.3,5]}></icosahedronGeometry>
-            <shaderMaterial
-                ref={materialRef}
-                vertexShader={outerVertexShader}
-                fragmentShader={outerFragmentShader}
-                uniforms={uniforms}
-                transparent={true}
-                depthWrite={false}
-            />
         </mesh>
     )
 }

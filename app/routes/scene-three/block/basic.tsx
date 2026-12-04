@@ -4,6 +4,7 @@ import type { RapierRigidBody } from "@react-three/rapier";
 import { useRef, useState, useMemo, useEffect } from "react"
 import { useFrame } from "@react-three/fiber"
 import { useGLTF, Float, Text } from "@react-three/drei";
+import { attachTroikaSdfText } from "../shaders/textSdf";
 
 const boxGeometry = new THREE.BoxGeometry(1,1,1)
 
@@ -16,6 +17,7 @@ function BlockStart({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple })
     return <group position={ position }>
         <Float floatIntensity={0.5} rotationIntensity={0.5}>
             <Text
+                ref={attachTroikaSdfText}
                 font="/fonts/ChillCalligraphyChunQiu_ChenFeng.ttf"
                 scale={0.2}
                 position={[-0.75,0.65,0]}
@@ -201,6 +203,7 @@ function BlockEnd({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple }){
    return <group position={ position }>
         <Float floatIntensity={0.5} rotationIntensity={0.5}>
             <Text
+                ref={attachTroikaSdfText}
                 font="/fonts/ChillCalligraphyChunQiu_ChenFeng.ttf"
                 scale={0.2}
                 position={[-0.75,0.65,0]}

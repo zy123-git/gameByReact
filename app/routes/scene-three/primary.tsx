@@ -1,13 +1,12 @@
-import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from "@react-three/drei";
 import { Physics } from '@react-three/rapier';
 import { KeyboardControls } from '@react-three/drei';
 
 import styles from "./primary.module.css"
+import GameCanvas from './canvas/GameCanvas'
 import BlockStart from "./block/basic"
 import BasicLights from "./lights/basicLights"
 import Player from './player/basicPlayer';
-import Effects from './effects/basic';
 import Interface from './interface/basic';
 import useGame from './stroe/useGame';
 
@@ -26,16 +25,7 @@ export default function home() {
           {name:"jump",keys:['Space']}
         ]}
       >
-        <Canvas
-          shadows
-          camera={{
-            position: [0,3,-5],
-            fov: 50,               // 视野角度
-            near: 0.1,             // 近裁剪面
-            far: 100,             // 远裁剪面
-            zoom: 1,
-          }}  
-        >
+        <GameCanvas>
           <OrbitControls target={[0,1,4]}/>
           <color attach="background" args={['#f5f3de']} />
           <BasicLights />
@@ -43,9 +33,7 @@ export default function home() {
             <BlockStart count={blocksCount} seed={blocksSeed}/>
             <Player></Player>
           </Physics>   
-
-          <Effects></Effects>        
-        </Canvas>
+        </GameCanvas>
         <Interface></Interface>
       </KeyboardControls>
       
