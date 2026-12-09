@@ -6,6 +6,7 @@ import styles from "./primary.module.css"
 import GameCanvas from './canvas/GameCanvas'
 import BlockStart from "./block/basic"
 import BasicLights from "./lights/basicLights"
+import GradientEnvironment from "./lights/GradientEnvironment"
 import Player from './player/basicPlayer';
 import Interface from './interface/basic';
 import useGame from './stroe/useGame';
@@ -29,6 +30,7 @@ export default function home() {
           <OrbitControls target={[0,1,4]}/>
           <color attach="background" args={['#f5f3de']} />
           <BasicLights />
+          <GradientEnvironment />
           <Physics>
             <BlockStart count={blocksCount} seed={blocksSeed}/>
             <Player></Player>

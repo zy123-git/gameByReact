@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useMemo } from "react"
 import { useFrame, useThree } from "@react-three/fiber"
 import * as THREE from "three/webgpu"
 import { pass } from "three/tsl"
@@ -6,6 +6,8 @@ import { pass } from "three/tsl"
 import { buildChain } from "./chain"
 import { createTextOverlay } from "./text/textOverlay"
 import { registerInspector } from "./debug/registerInspector"
+import { createDirector } from "../animation/director"
+import useGame from "../stroe/useGame"
 
 export default function PostFX(){
 
@@ -37,6 +39,30 @@ export default function PostFX(){
 
     },[gl, scene, camera])
 
+    // 业务事件 → 动画编排
+    useEffect(()=>{
+        // 在这里创建而不是 useMemo：Fast Refresh 会让 effect 重新执行，
+        // 每次都能拿到当前模块的导演实例，不会遗留已销毁的旧对象
+        const director = createDirector(effects)
+
+        const unsubscribePhase = useGame.subscribe(
+            (state)=>state.phase,
+            (phase)=>{
+                if (phase === 'ended') director.play('gameEnd')
+                else if (phase === 'ready') director.play('reset')
+            }
+        )
+        const unsubscribeHit = useGame.subscribe(
+            (state)=>state.hitSeq,
+            ()=>director.play('crackHit')
+        )
+        return ()=>{
+            unsubscribePhase()
+            unsubscribeHit()
+            director.dispose()
+        }
+    },[effects])
+
     useEffect(()=>()=>{
         effects.forEach((effect)=>effect.dispose())
         overlay.dispose()
@@ -44,12 +70,9 @@ export default function PostFX(){
         pipeline.dispose()
     },[pipeline, scenePass, effects, overlay])
 
-    // 开发环境注册调试面板，只执行一次，避免严格模式重复创建分组
-    const guiCreated = useRef(false)
+    // 开发环境注册调试面板（按 Inspector 实例去重，重挂载后会注册到新实例）
     useEffect(()=>{
-        if (guiCreated.current) return
         registerInspector(gl, effects)
-        guiCreated.current = true
     },[gl, effects])
 
     // priority > 0 会关闭 R3F 默认渲染：先画文字层，再走后处理管线

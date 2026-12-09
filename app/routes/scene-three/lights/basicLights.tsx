@@ -1,6 +1,7 @@
 import { useRef } from "react"
 import { useFrame } from "@react-three/fiber"
 import * as THREE from "three"
+import { LIGHTING } from "../config/rendering"
 
 export default function BasicLights() {
     const light = useRef<THREE.DirectionalLight>(null)
@@ -13,12 +14,12 @@ export default function BasicLights() {
 
     })
     return <>
-        <ambientLight intensity={2.5} />
-        <hemisphereLight args={['skyblue', 'gray', 0.6]} />
+        <ambientLight intensity={LIGHTING.ambient} />
+        <hemisphereLight args={['skyblue', 'gray', LIGHTING.hemisphere]} />
         <directionalLight
             ref={light}
             position={[5, 10, 5]}
-            intensity={2}
+            intensity={LIGHTING.directional}
             castShadow
             shadow-mapSize={[2048, 2048]}
             shadow-camera-left={-20}

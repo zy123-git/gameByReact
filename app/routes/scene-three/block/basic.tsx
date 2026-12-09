@@ -8,10 +8,14 @@ import { attachTroikaSdfText } from "../shaders/textSdf";
 
 const boxGeometry = new THREE.BoxGeometry(1,1,1)
 
-const floorMaterial1 = new THREE.MeshStandardMaterial({ color: 'limegreen', metalness:0, roughness:0.1})
-const floorMaterial2 = new THREE.MeshStandardMaterial({ color: 'greenyellow', metalness:0, roughness:0.1})
+// 开始/终点地板：紫金色（紫底 + 暖色天空反射出的金色高光）
+const floorMaterial1 = new THREE.MeshStandardMaterial({ color: '#e2a406ff', metalness:0.9, roughness:0.12, envMapIntensity:2})
+// 障碍物地板：淡紫色
+const floorMaterial2 = new THREE.MeshStandardMaterial({ color: '#cfbcf3ff', metalness:0.75, roughness:0.18, envMapIntensity:1.8})
+// 障碍物本体保持橙色
 const obstacleMaterial = new THREE.MeshStandardMaterial({ color: 'orangered', metalness:0, roughness:0.1})
-const wallMaterial = new THREE.MeshStandardMaterial({ color: 'slategrey', metalness:0, roughness:0.1})
+// 四周墙壁：深紫，保留一定粗糙度让反射更柔和
+const wallMaterial = new THREE.MeshStandardMaterial({ color: '#946ec6ff', metalness:0.7, roughness:0.22, envMapIntensity:1.4})
 
 function BlockStart({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple }){
     return <group position={ position }>
@@ -69,6 +73,7 @@ function BlockSpinner({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple 
         <RigidBody
           ref={obstacle}
           type="kinematicPosition"
+          userData={{ kind: 'obstacle' }}
           position={[0, 0.3, 0]}
           restitution={0.2}
           friction={0}   
@@ -115,6 +120,7 @@ function BlockLimo({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple }){
         <RigidBody
           ref={obstacle}
           type="kinematicPosition"
+          userData={{ kind: 'obstacle' }}
           position={[0, 0.3, 0]}
           restitution={0.2}
           friction={0}   
@@ -161,6 +167,7 @@ function BlockAxe({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple }){
         <RigidBody
           ref={obstacle}
           type="kinematicPosition"
+          userData={{ kind: 'obstacle' }}
           position={[0, 0.3, 0]}
           restitution={0.2}
           friction={0}   

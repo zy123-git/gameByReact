@@ -1,10 +1,13 @@
-import { RigidBody,RapierRigidBody,useRapier,BallCollider} from "@react-three/rapier";
+import { RigidBody,RapierRigidBody,useRapier,BallCollider,useBeforePhysicsStep} from "@react-three/rapier";
 import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls } from "@react-three/drei";
 import { useRef, useEffect, useState, use } from "react";
 import * as THREE from "three"
 import useGame from "../stroe/useGame";
 import Ball from "./ball";
+
+// 撞击速度门槛：达到即触发裂屏
+const IMPACT_SPEED_THRESHOLD = 6
 
 export default function Player(){
     const [subscribeKeys, getKeys] = useKeyboardControls()
@@ -17,6 +20,7 @@ export default function Player(){
     const end = useGame((state)=>state.end)
     const restart = useGame((state)=>state.restart)
     const blocksCount = useGame((state)=>state.blocksCount)
+    const hit = useGame((state)=>state.hit)
 
     const jump = ()=>{
         if (!body.current) return
@@ -28,6 +32,22 @@ export default function Player(){
 
         if(hit && hit.timeOfImpact < 0.15)
             body.current.applyImpulse({x:0,y:0.5,z:0},true)
+    }
+
+    // 碰撞前速度缓存：事件在物理解算之后派发，此时 linvel 已被撞击改变
+    const speed = useRef(0)
+
+    useBeforePhysicsStep(()=>{
+        const velocity = body.current?.linvel()
+        speed.current = velocity ? Math.hypot(velocity.x, velocity.y, velocity.z) : 0
+        // 供界面读取；界面不走 React 订阅，不会引起重渲染
+        useGame.setState({ speed: speed.current })
+    })
+
+    // 地面、墙壁、障碍物都参与判定；速度达到门槛即触发裂屏
+    const collisionEnter = ()=>{
+        if (speed.current < IMPACT_SPEED_THRESHOLD) return
+        hit()
     }
 
     const reset = ()=>{
@@ -129,6 +149,7 @@ export default function Player(){
             friction={1}
             angularDamping={0.5}
             linearDamping={0.5}
+            onCollisionEnter={collisionEnter}
         >
             <BallCollider args={[0.3]} restitution={0.2} friction={1}></BallCollider>
             <Ball />
