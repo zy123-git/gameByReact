@@ -4,7 +4,6 @@ import * as THREE from "three/webgpu"
 import { pass } from "three/tsl"
 
 import { buildChain } from "./chain"
-import { createTextOverlay } from "./text/textOverlay"
 import { registerInspector } from "./debug/registerInspector"
 import { createDirector } from "../animation/director"
 import useGame from "../stroe/useGame"
@@ -15,7 +14,7 @@ export default function PostFX(){
     const scene = useThree((state)=>state.scene)
     const camera = useThree((state)=>state.camera) as THREE.PerspectiveCamera
 
-    const { pipeline, scenePass, effects, overlay } = useMemo(()=>{
+    const { pipeline, scenePass, effects } = useMemo(()=>{
 
         const pipeline = new THREE.RenderPipeline(gl as any)
 
@@ -23,7 +22,7 @@ export default function PostFX(){
         const scenePass = pass(scene, camera)
         const viewZ: any = scenePass.getViewZNode()
 
-        // 场景色 → 特效链 → 文字叠加
+        // 场景色 → 特效链
         const chain = buildChain({
             scenePass,
             sceneColor: scenePass.getTextureNode('output'),
@@ -31,11 +30,10 @@ export default function PostFX(){
             camera,
             gl,
         })
-        const overlay = createTextOverlay({ gl, scene, camera, color: chain.color, viewZ })
 
-        pipeline.outputNode = overlay.color
+        pipeline.outputNode = chain.color
 
-        return { pipeline, scenePass, effects: chain.effects, overlay }
+        return { pipeline, scenePass, effects: chain.effects }
 
     },[gl, scene, camera])
 
@@ -65,19 +63,17 @@ export default function PostFX(){
 
     useEffect(()=>()=>{
         effects.forEach((effect)=>effect.dispose())
-        overlay.dispose()
         scenePass.dispose()
         pipeline.dispose()
-    },[pipeline, scenePass, effects, overlay])
+    },[pipeline, scenePass, effects])
 
     // 开发环境注册调试面板（按 Inspector 实例去重，重挂载后会注册到新实例）
     useEffect(()=>{
         registerInspector(gl, effects)
     },[gl, effects])
 
-    // priority > 0 会关闭 R3F 默认渲染：先画文字层，再走后处理管线
+    // priority > 0 会关闭 R3F 默认渲染：后处理管线接管全部绘制
     useFrame(()=>{
-        overlay.render()
         pipeline.render()
     }, 1)
 

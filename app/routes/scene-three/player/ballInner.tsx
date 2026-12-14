@@ -78,11 +78,11 @@ function createInnerMaterial() {
     // edge1: 板块内颜色渐变
     const edge1 = pow(smoothstep(0.0, 0.6, vorDiff), 0.2)
     // edge2: 板块界限遮罩
-    const edge2 = smoothstep(0.0, 0.1, vorDiff)
+    const edge2 = smoothstep(0.0, 0.12, vorDiff)
     const edge = clamp(float(1.0).sub(edge2).sub(0.6).div(0.4), 0.0, 1.0)
 
     // 变化的强度与速率（表面怎么变化）
-    const changeFac = voronoi(sp.mul(3.0).add(vec3(0.0, uTime.mul(0.2), 0.0)))
+    const changeFac = voronoi(sp.mul(3.0).add(vec3(0.0, uTime.mul(0.1), 0.0)))
     const transforFac = smoothstep(0.0, 1.0, changeFac.y.sub(changeFac.x))
     // 变化的判定（表面是否变化）
     const changeJug = voronoi(sp.mul(3.0).add(vec3(uTime.mul(0.1), 0.0, 0.0)))
@@ -90,8 +90,8 @@ function createInnerMaterial() {
 
     // 球体形变
     const displaced = positionLocal
-        .sub(normalLocal.mul(edge.mul(0.01)))
-        .sub(normalLocal.mul(mix(transforFac, transforJug, 0.5).mul(0.08)))
+        .sub(normalLocal.mul(edge.mul(0.012)))
+        .sub(normalLocal.mul(mix(transforFac, transforJug, 0.5).mul(0.06)))
 
     const worldPosition = modelWorldMatrix.mul(vec4(displaced.toVarying('vBallInnerWorld'), 1.0)).xyz
     const viewDir = cameraPosition.sub(worldPosition).normalize()
@@ -104,14 +104,29 @@ function createInnerMaterial() {
     const diffuse = max(dot(normal, lightDir), 0.0)
 
     // Voronoi 细胞配色
-    const cell = mix(uEdgeColor, uInnerColor, mix(0.0, edge1, edge2))
-    const pulse = sin(uTime).mul(0.1).add(0.9)
-    const color = cell.mul(pulse).mul(diffuse.mul(0.55).add(0.45))
+    // const cell = mix(uEdgeColor, uInnerColor, mix(0.0, edge1, edge.oneMinus()))
+    const cell = mix(uEdgeColor, uInnerColor, edge.oneMinus())
+    const pulse = sin(uTime).mul(0.02).add(0.98)
+    const baseColor = cell.mul(pulse).mul(diffuse.mul(0.55).add(0.45))
+    const heightLight = mix(1.0, 2.0, edge)
+    const base = baseColor.mul(heightLight)
+
+    // 流动发光：方向场 + 时间行波，复用 sp / edge，不额外采样噪声
+    const flowDir = vec3(0.45, 0.8, 0.4).normalize()
+    const phase = dot(sp, flowDir).mul(14.0).sub(uTime.mul(2.0))
+
+    // A. 裂缝熔岩流：削尖成细亮带，只沿细胞边界流动
+    const lavaFlow = pow(sin(phase).mul(0.5).add(0.5), 6.0).mul(edge)
+
+    const lavaColor = vec3(1.0, 0.42, 0.08)
+    // 发光项保持线性 HDR，不参与 sRGB 解码，才能越过 bloom 阈值
+    const emissive = lavaColor.mul(lavaFlow.mul(3.0))
 
     const material = new THREE.MeshBasicNodeMaterial({ transparent: true })
     material.positionNode = displaced
-    // 原 GLSL 直接输出线性数值（未做输出色彩空间编码），这里先解码再交给渲染器编码，保持原观感
-    material.colorNode = vec4(sRGBTransferEOTF(color) as any, 1.0)
+    // 底色先解码保持原观感，发光项在线性 HDR 空间直接叠加
+    const baseDecoded: any = sRGBTransferEOTF(base)
+    material.colorNode = vec4(baseDecoded.add(emissive), 1.0)
     material.toneMapped = false
 
     return { material, uTime }
@@ -122,12 +137,18 @@ const _dq = new THREE.Quaternion()
 
 export default function BallInner(){
     const meshRef = useRef<THREE.Mesh>(null)
+    const lightRef = useRef<THREE.PointLight>(null)
     const { material, uTime } = useMemo(createInnerMaterial, [])
 
     useEffect(() => () => material.dispose(), [material])
 
     useFrame((state, delta) => {
         uTime.value = state.clock.elapsedTime
+
+        // 熔岩点光随表面脉动同步呼吸（强度单位为坎德拉，靠近地面需小值）
+        if (lightRef.current) {
+            lightRef.current.intensity = 0.12 + Math.sin(state.clock.elapsedTime * 1.6) * 0.03
+        }
 
         const mesh = meshRef.current
         if (!mesh) return
@@ -151,6 +172,8 @@ export default function BallInner(){
     return (
         <mesh ref={meshRef} castShadow renderOrder={0} material={material}>
             <icosahedronGeometry args={[0.28,40]}></icosahedronGeometry>
+            {/* 真实照亮场景：中心点光，不开阴影，避免透明外球压出不透明假影 */}
+            <pointLight ref={lightRef} color="#ff9b3d" intensity={0.12} distance={3} decay={2} />
         </mesh>
     )
 }

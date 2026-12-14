@@ -1,4 +1,5 @@
 import { RigidBody,RapierRigidBody,useRapier,BallCollider,useBeforePhysicsStep} from "@react-three/rapier";
+import type { CollisionEnterPayload } from "@react-three/rapier";
 import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls } from "@react-three/drei";
 import { useRef, useEffect, useState, use } from "react";
@@ -6,8 +7,18 @@ import * as THREE from "three"
 import useGame from "../stroe/useGame";
 import Ball from "./ball";
 
-// 撞击速度门槛：达到即触发裂屏
+// 撞击速度门槛：达到即进入角度判定
 const IMPACT_SPEED_THRESHOLD = 6
+// 正面撞击判定：相对速度与表面外法线夹角需 > 170°（等价余弦阈值）
+const HEAD_ON_COS = Math.cos(THREE.MathUtils.degToRad(150))
+
+// 碰撞回调复用的临时向量，避免每帧分配
+const _normal = new THREE.Vector3()
+const _contact = new THREE.Vector3()
+const _ballCenter = new THREE.Vector3()
+const _delta = new THREE.Vector3()
+const _relative = new THREE.Vector3()
+const _otherVel = new THREE.Vector3()
 
 export default function Player(){
     const [subscribeKeys, getKeys] = useKeyboardControls()
@@ -35,18 +46,48 @@ export default function Player(){
     }
 
     // 碰撞前速度缓存：事件在物理解算之后派发，此时 linvel 已被撞击改变
-    const speed = useRef(0)
+    const velocity = useRef(new THREE.Vector3())
 
     useBeforePhysicsStep(()=>{
-        const velocity = body.current?.linvel()
-        speed.current = velocity ? Math.hypot(velocity.x, velocity.y, velocity.z) : 0
+        const v = body.current?.linvel()
+        if (!v) return
+        velocity.current.set(v.x, v.y, v.z)
         // 供界面读取；界面不走 React 订阅，不会引起重渲染
-        useGame.setState({ speed: speed.current })
+        useGame.setState({ speed: velocity.current.length() })
     })
 
-    // 地面、墙壁、障碍物都参与判定；速度达到门槛即触发裂屏
-    const collisionEnter = ()=>{
-        if (speed.current < IMPACT_SPEED_THRESHOLD) return
+    // 地面、墙壁、障碍物都参与判定：速度达到门槛，且相对速度与表面法线夹角 > 170° 才触发
+    const collisionEnter = ({ manifold, other }: CollisionEnterPayload)=>{
+        if (velocity.current.length() < IMPACT_SPEED_THRESHOLD) return
+        if (manifold.numSolverContacts() === 0) return
+
+        const n = manifold.normal()
+        _normal.set(n.x, n.y, n.z)
+        if (_normal.lengthSq() === 0) return
+        _normal.normalize()
+
+        // 用「球心 - 接触点」把法线校正为指向小球一侧，规避 manifold / flipped 的方向约定
+        const contact = manifold.solverContactPoint(0)
+        _contact.set(contact.x, contact.y, contact.z)
+        const center = body.current?.translation()
+        if (!center) return
+        _ballCenter.set(center.x, center.y, center.z)
+        _delta.subVectors(_ballCenter, _contact)
+        if (_delta.dot(_normal) < 0) _normal.negate()
+
+        // 相对速度：小球速度 - 对方刚体速度（墙/地面为 0，移动障碍物取该步速度）
+        _relative.copy(velocity.current)
+        const otherVel = other.rigidBody?.linvel()
+        if (otherVel) {
+            _otherVel.set(otherVel.x, otherVel.y, otherVel.z)
+            _relative.sub(_otherVel)
+        }
+        const relativeSpeed = _relative.length()
+        if (relativeSpeed < 1e-6) return
+
+        // 夹角 > 170° ⇔ cos < cos(170°)
+        if (_relative.dot(_normal) / relativeSpeed > HEAD_ON_COS) return
+
         hit()
     }
 

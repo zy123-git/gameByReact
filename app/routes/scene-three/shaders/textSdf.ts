@@ -8,12 +8,9 @@ import {
 // 而 WebGPU 的 NodeMaterial 管线不会调用 onBeforeCompile，字形就退化成实心白块。
 // 这里用 TSL 重写同一套逻辑：顶点按 aTroikaGlyphBounds 展开 quad，片段从 atlas 采样 SDF 还原距离。
 
-// 文字独占一个渲染层，主场景 pass 不画它，避免被景深糊掉（postprocessing/text/textOverlay.ts 会单独渲染这一层）
-export const TEXT_LAYER = 1
-
 // 文字最终要经过管线末端的 ACES tone mapping，纯白 1.0 会被压到约 0.78（偏灰）；
-// 输出 3.0 的 HDR 白，ACES 后约 0.93，sRGB 编码后接近纯白
-const HDR_WHITE = 3.0
+// 输出 1.8 的 HDR 白，ACES 后约 0.90，sRGB 编码后接近纯白，泛光只留下轻微光晕
+const HDR_WHITE = 1.0
 
 type TroikaTextRenderInfo = {
     sdfTexture: THREE.Texture
@@ -108,9 +105,6 @@ function createSdfMaterial(info: TroikaTextRenderInfo, baseMaterial: THREE.Mater
 export function attachTroikaSdfText(text: any) {
     if (!text || text.__troikaSdfAttached) return
     text.__troikaSdfAttached = true
-
-    // 只放进文字图层，由 effects 的文字 pass 单独绘制
-    if (text.layers) text.layers.set(TEXT_LAYER)
 
     const geometry: any = text.geometry
 

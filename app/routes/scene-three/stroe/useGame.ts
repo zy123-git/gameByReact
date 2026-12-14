@@ -21,7 +21,7 @@ export type GameState = {
 
 export default create(subscribeWithSelector<GameState>((set) => {
     return {
-        blocksCount: 5,
+        blocksCount: 8,
         blocksSeed: 0,
         startTime: 0,
         endTime: 0,
