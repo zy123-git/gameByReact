@@ -3,8 +3,11 @@ import { RigidBody, CuboidCollider } from "@react-three/rapier"
 import { useMemo, useEffect } from "react"
 import { useGLTF, Float, Text } from "@react-three/drei"
 import { attachTroikaSdfText } from "../shaders/textSdf"
-import { boxGeometry, floorMaterial1, wallMaterial } from "./assets"
-import { OBSTACLES } from "./obstacles"
+import { floorGeometry, floorMaterial1, floorMaterial2, wallMaterial, obstacleMaterial } from "./assets"
+import { pickBlock } from "./blocks"
+import { useScratchOn } from "./materials/scratch"
+import { useWhiteScratchOn } from "./materials/whiteScratch"
+import { useGrayRockTileOn } from "./materials/grayRockTile"
 
 function BlockStart({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple }){
     return <group position={ position }>
@@ -22,8 +25,7 @@ function BlockStart({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple })
         </Float>
 
         <mesh  
-          geometry={boxGeometry}
-          scale={[4,0.2,4]}
+          geometry={floorGeometry}
           material={floorMaterial1}
           position={[0, -0.1, 0]}
           receiveShadow={true}
@@ -69,8 +71,7 @@ function BlockEnd({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple }){
             </Text>
         </Float>
         <mesh  
-          geometry={boxGeometry}
-          scale={[4,0.2,4]}
+          geometry={floorGeometry}
           material={floorMaterial1}
           position={[0, 0, 0]}
           receiveShadow={true}
@@ -94,28 +95,70 @@ function BlockEnd({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple }){
     </group>
 }
 
+// 按真实尺寸创建盒体，并按六个面各自对应的世界尺寸缩放 UV，
+// 让共享的墙面材质在不同长宽比下保持一致的岩石平铺密度
+function createTiledBox(width: number, height: number, depth: number, tileSize: number) {
+    const geometry = new THREE.BoxGeometry(width, height, depth)
+    const uv = geometry.attributes.uv
+
+    // BoxGeometry 默认每面 4 个顶点，顺序为 +x, -x, +y, -y, +z, -z
+    const repeats: [number, number][] = [
+        [depth / tileSize, height / tileSize], // +x
+        [depth / tileSize, height / tileSize], // -x
+        [width / tileSize, depth / tileSize],  // +y
+        [width / tileSize, depth / tileSize],  // -y
+        [width / tileSize, height / tileSize], // +z
+        [width / tileSize, height / tileSize], // -z
+    ]
+
+    repeats.forEach(([repeatU, repeatV], face) => {
+        for (let i = 0; i < 4; i++) {
+            const index = face * 4 + i
+            uv.setXY(index, uv.getX(index) * repeatU, uv.getY(index) * repeatV)
+        }
+    })
+    uv.needsUpdate = true
+
+    return geometry
+}
+
 function Bounds({length=1}){
+    // 给共享的墙壁材质挂上黑色刮痕贴图
+    useScratchOn(wallMaterial)
+
+    const wallWidth = 0.3
+    const wallHeight = 1.5
+    const tileSize = 1.5
+    const sideLength = (length + 2) * 4
+
+    const { sideGeometry, backGeometry } = useMemo(() => ({
+        sideGeometry: createTiledBox(wallWidth, wallHeight, sideLength, tileSize),
+        backGeometry: createTiledBox(4, wallHeight, wallWidth, tileSize),
+    }), [sideLength])
+
+    useEffect(() => () => {
+        sideGeometry.dispose()
+        backGeometry.dispose()
+    }, [sideGeometry, backGeometry])
+
     return<>
         <RigidBody type="fixed" restitution={0.2} friction={0}>
             <mesh
                 position={[2.15,0.75,(length*2)+2]}
-                geometry={boxGeometry}
+                geometry={sideGeometry}
                 material={wallMaterial}
-                scale={[0.3,1.5,(length+2)*4]}
                 castShadow={true}            
             ></mesh>
             <mesh
                 position={[-2.15,0.75,(length*2)+2]}
-                geometry={boxGeometry}
+                geometry={sideGeometry}
                 material={wallMaterial}
-                scale={[0.3,1.5,(length+2)*4]}
                 receiveShadow={true}
             ></mesh>
             <mesh
                 position={[0,0.75,(length+2)*4-2]}
-                geometry={boxGeometry}
+                geometry={backGeometry}
                 material={wallMaterial}
-                scale={[4,1.5,0.3]}
                 receiveShadow={true}
             ></mesh>
         </RigidBody>
@@ -129,11 +172,16 @@ function Bounds({length=1}){
 }
 
 export default function Cell({ count = 8 , seed=0 }){
+    // 给共享的障碍物材质挂上灰色岩石砖块贴图，地板分别挂上白色/黑色刮痕贴图
+    useGrayRockTileOn(obstacleMaterial)
+    useWhiteScratchOn(floorMaterial1)
+    useScratchOn(floorMaterial2)
+
     const blocks = useMemo(()=>{
         const blocks = []
 
         for(let i = 0; i < count; i++){
-            const type = OBSTACLES[Math.floor(Math.random()*OBSTACLES.length)]
+            const type = pickBlock()
             blocks.push(type)
         }
 

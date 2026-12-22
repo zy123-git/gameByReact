@@ -6,6 +6,7 @@ import {
     modelWorldMatrix, normalLocal, positionLocal, pow, select, sin, smoothstep, sqrt,
     sRGBTransferEOTF, uniform, vec2, vec3, vec4
 } from "three/tsl"
+import { LAVA_COLOR_HEX, LIGHT_BASE_INTENSITY, LIGHT_PULSE_AMPLITUDE, PULSE_SPEED, lavaPulse01 } from "./lava"
 
 // 一维值噪声：平滑连续、无肉眼可辨周期，用来驱动翻滚轴与角速度
 const fract0 = (x: number) => x - Math.floor(x)
@@ -36,7 +37,7 @@ const hash33 = Fn(([p]: [any]) => {
     return fract(h2.xxy.add(h2.yxx).mul(h2.zyx))
 })
 
-const voronoi = Fn(([p]: [any]) => {
+export const voronoi = Fn(([p]: [any]) => {
     const ip = floor(p)
     const fp = fract(p)
     const f1 = float(8).toVar()
@@ -106,7 +107,7 @@ function createInnerMaterial() {
     // Voronoi 细胞配色
     // const cell = mix(uEdgeColor, uInnerColor, mix(0.0, edge1, edge.oneMinus()))
     const cell = mix(uEdgeColor, uInnerColor, edge.oneMinus())
-    const pulse = sin(uTime).mul(0.02).add(0.98)
+    const pulse = sin(uTime.mul(PULSE_SPEED)).mul(0.02).add(0.98)
     const baseColor = cell.mul(pulse).mul(diffuse.mul(0.55).add(0.45))
     const heightLight = mix(1.0, 2.0, edge)
     const base = baseColor.mul(heightLight)
@@ -145,15 +146,16 @@ export default function BallInner(){
     useFrame((state, delta) => {
         uTime.value = state.clock.elapsedTime
 
-        // 熔岩点光随表面脉动同步呼吸（强度单位为坎德拉，靠近地面需小值）
+        const t = state.clock.elapsedTime
+
+        // 熔岩点光随表面脉动同步呼吸（与球面、地面光斑共用 PULSE_SPEED）
         if (lightRef.current) {
-            lightRef.current.intensity = 0.12 + Math.sin(state.clock.elapsedTime * 1.6) * 0.03
+            lightRef.current.intensity = LIGHT_BASE_INTENSITY + LIGHT_PULSE_AMPLITUDE * lavaPulse01(t)
         }
 
         const mesh = meshRef.current
         if (!mesh) return
 
-        const t = state.clock.elapsedTime
         // 翻滚轴：三条错开频率的平滑噪声，轴与速度都随时间漂移，看不出单一轴向
         _axis.set(
             fbm1(t * 0.11 + 1.7),
@@ -172,8 +174,8 @@ export default function BallInner(){
     return (
         <mesh ref={meshRef} castShadow renderOrder={0} material={material}>
             <icosahedronGeometry args={[0.28,40]}></icosahedronGeometry>
-            {/* 真实照亮场景：中心点光，不开阴影，避免透明外球压出不透明假影 */}
-            <pointLight ref={lightRef} color="#ff9b3d" intensity={0.12} distance={3} decay={2} />
+            {/* 真实照亮场景：方案 A 降为很弱的中心点光，只给附近物体一点氛围；主光斑由地面贴片负责 */}
+            <pointLight ref={lightRef} color={LAVA_COLOR_HEX} intensity={LIGHT_BASE_INTENSITY} distance={3} decay={2} />
         </mesh>
     )
 }

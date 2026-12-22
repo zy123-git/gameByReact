@@ -3,7 +3,7 @@ import { useRef, useState } from "react"
 import { useFrame } from "@react-three/fiber"
 import { RigidBody } from "@react-three/rapier"
 import type { RapierRigidBody } from "@react-three/rapier"
-import { boxGeometry, floorMaterial2, obstacleMaterial } from "../assets"
+import { floorGeometry, floorMaterial2, obstacleBarGeometry, obstacleMaterial } from "../assets"
 import type { ObstacleProps } from "./types"
 
 // 绕 y 轴旋转的横杆
@@ -23,8 +23,7 @@ export default function BlockSpinner({ position = [0, 0, 0] }: ObstacleProps) {
 
     return <group position={position}>
         <mesh
-            geometry={boxGeometry}
-            scale={[4, 0.2, 4]}
+            geometry={floorGeometry}
             material={floorMaterial2}
             position={[0, -0.1, 0]}
             receiveShadow={true}
@@ -39,8 +38,7 @@ export default function BlockSpinner({ position = [0, 0, 0] }: ObstacleProps) {
             friction={0}
         >
             <mesh
-                geometry={boxGeometry}
-                scale={[3.5, 0.3, 0.3]}
+                geometry={obstacleBarGeometry}
                 material={obstacleMaterial}
                 position={[0, 0, 0]}
                 castShadow={true}

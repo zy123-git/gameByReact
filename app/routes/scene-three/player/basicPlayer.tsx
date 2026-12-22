@@ -6,11 +6,16 @@ import { useRef, useEffect, useState, use } from "react";
 import * as THREE from "three"
 import useGame from "../stroe/useGame";
 import Ball from "./ball";
+import BallGlow from "./ballGlow";
+import { sampleZones } from "../block/buffs/runtime";
 
 // 撞击速度门槛：达到即进入角度判定
 const IMPACT_SPEED_THRESHOLD = 6
 // 正面撞击判定：相对速度与表面外法线夹角需 > 170°（等价余弦阈值）
 const HEAD_ON_COS = Math.cos(THREE.MathUtils.degToRad(150))
+// 键盘移动：与增益地块统一为「加速度 × 质量 × 物理步长」的冲量换算
+const MOVE_ACCELERATION = 5.5       // m/s²（约等于原先每秒 0.6 冲量的效果）
+const MOVE_TORQUE_PER_SECOND = 0.1  // 每秒角冲量，按物理步长缩放
 
 // 碰撞回调复用的临时向量，避免每帧分配
 const _normal = new THREE.Vector3()
@@ -48,12 +53,71 @@ export default function Player(){
     // 碰撞前速度缓存：事件在物理解算之后派发，此时 linvel 已被撞击改变
     const velocity = useRef(new THREE.Vector3())
 
-    useBeforePhysicsStep(()=>{
-        const v = body.current?.linvel()
-        if (!v) return
+    useBeforePhysicsStep((world)=>{
+        const rigidBody = body.current
+        if (!rigidBody) return
+
+        const v = rigidBody.linvel()
         velocity.current.set(v.x, v.y, v.z)
         // 供界面读取；界面不走 React 订阅，不会引起重渲染
         useGame.setState({ speed: velocity.current.length() })
+
+        // 所有线性冲量统一按「加速度 × 质量 × 物理步长」计算，与帧率无关
+        const mass = rigidBody.mass()
+        const dt = world.timestep
+
+        // 键盘输入放进物理步：60fps 与 144fps 下每秒冲量一致
+        const keys = getKeys()
+        let ax = 0
+        let az = 0
+        let torqueX = 0
+        let torqueZ = 0
+
+        if (keys.forward) {
+            az += 1
+            torqueX += MOVE_TORQUE_PER_SECOND
+        }
+        if (keys.backward) {
+            az -= 1
+            torqueX -= MOVE_TORQUE_PER_SECOND
+        }
+        if (keys.leftward) {
+            ax += 1
+            torqueZ -= MOVE_TORQUE_PER_SECOND
+        }
+        if (keys.rightward) {
+            ax -= 1
+            torqueZ += MOVE_TORQUE_PER_SECOND
+        }
+
+        if (ax !== 0 || az !== 0) {
+            const scale = MOVE_ACCELERATION * mass * dt
+            rigidBody.applyImpulse({ x: ax * scale, y: 0, z: az * scale }, true)
+        }
+        if (torqueX !== 0 || torqueZ !== 0) {
+            rigidBody.applyTorqueImpulse({ x: torqueX * dt, y: 0, z: torqueZ * dt }, true)
+        }
+
+        // 增益地块只在比赛进行中生效，避免菜单/结算阶段被推动
+        if (useGame.getState().phase !== 'playing') return
+
+        const effects = sampleZones(rigidBody.translation())
+        if (effects.length === 0) return
+
+        for (const effect of effects) {
+            const [eax, eay, eaz] = effect.acceleration
+            const magnitude = Math.hypot(eax, eay, eaz)
+            if (magnitude < 1e-6) continue
+
+            // 沿力方向速度达到上限后不再施加，避免无限加速
+            if (effect.maxSpeed !== undefined) {
+                const along = (v.x * eax + v.y * eay + v.z * eaz) / magnitude
+                if (along >= effect.maxSpeed) continue
+            }
+
+            const scale = mass * dt
+            rigidBody.applyImpulse({ x: eax * scale, y: eay * scale, z: eaz * scale }, true)
+        }
     })
 
     // 地面、墙壁、障碍物都参与判定：速度达到门槛，且相对速度与表面法线夹角 > 170° 才触发
@@ -132,33 +196,7 @@ export default function Player(){
     },[])
 
     useFrame((state,delta)=>{
-        const { forward, backward, leftward, rightward} = getKeys()
-
-        const impulse = {x:0,y:0,z:0}
-        const torque = {x:0,y:0,z:0}
-
-        const impulseStrength = delta * 0.6
-        const torqueStrength =  delta * 0.1
-
-        if(forward){
-            impulse.z += impulseStrength
-            torque.x += torqueStrength
-        }
-        if(rightward){
-            impulse.x -= impulseStrength
-            torque.z += torqueStrength
-        }
-        if(backward){
-            impulse.z -= impulseStrength
-            torque.x -= torqueStrength
-        }
-        if(leftward){
-            impulse.x += impulseStrength
-            torque.z -= torqueStrength
-        }
-
-        body.current?.applyImpulse(impulse,true)
-        body.current?.applyTorqueImpulse(torque,true)
+        // 键盘冲量已移到 useBeforePhysicsStep，这里只保留相机与终点/掉落判定
 
         //相机控制
         if(!body.current) return //判空，如果不做后面所有相关值都要判空
@@ -195,6 +233,8 @@ export default function Player(){
             <BallCollider args={[0.3]} restitution={0.2} friction={1}></BallCollider>
             <Ball />
         </RigidBody>
-            
+
+        {/* 贴地发光贴片放在刚体外部，避免跟随球的 y 轴跳动 */}
+        <BallGlow body={body} />
     </>
 }

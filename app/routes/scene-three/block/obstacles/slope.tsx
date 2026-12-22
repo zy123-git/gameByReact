@@ -1,11 +1,12 @@
 import * as THREE from "three"
-import { useEffect, useMemo } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { useGLTF } from "@react-three/drei"
-import { RigidBody } from "@react-three/rapier"
+import { RapierRigidBody, RigidBody } from "@react-three/rapier"
 import type { ObstacleProps } from "./types"
 import slopeUrl from "~/assets/models/obstacles/slope.glb?url"
-import { boxGeometry, floorMaterial2, obstacleMaterial } from "../assets"
+import { floorGeometry, floorMaterial2, obstacleMaterial } from "../assets"
+import { useFrame } from "@react-three/fiber"
 
 // 通用“模型障碍物”骨架：默认加载斜坡模型 slope.glb，也可通过 url 换成其他模型。
 // 新增模型障碍物的推荐流程：
@@ -29,7 +30,7 @@ export interface ModelObstacleProps extends ObstacleProps {
 export default function ModelObstacle({
     position = [0, 0, 0],
     url = slopeUrl,
-    scale = 1,
+    scale = 0.6,
     colliders = 'hull',
     castShadow = true,
     children,
@@ -38,16 +39,28 @@ export default function ModelObstacle({
     useGLTF.preload(slopeUrl)
 
     const { scene } = useGLTF(url)
+    const obstacle = useRef<RapierRigidBody>(null)
+    const [speed] = useState(() => (Math.random() + 0.2) * (Math.random() > 0.5 ? 1 : -1))
+    const [timeOffset] = useState(() => Math.random() * Math.PI * 2)
+
+    useFrame((state) => {
+        const rigidBody = obstacle.current
+        if (!rigidBody) return
+
+        const time = state.clock.elapsedTime * speed
+        const x = Math.sin(time + timeOffset) * 0.1
+        rigidBody.setNextKinematicTranslation({ x: position[0] + x, y: position[1], z: position[2] })
+    })
 
     // useGLTF 返回的是全局缓存对象，每个实例必须克隆，否则多个障碍物会互相串扰
     const model = useMemo(() => {
-    const cloned = scene.clone(true)
-    cloned.traverse((obj) => {
-        const mesh = obj as THREE.Mesh
-        if (mesh.isMesh) mesh.material = obstacleMaterial
-    })
-    return cloned
-}, [scene])
+        const cloned = scene.clone(true)
+        cloned.traverse((obj) => {
+            const mesh = obj as THREE.Mesh
+            if (mesh.isMesh) mesh.material = obstacleMaterial
+        })
+        return cloned
+    }, [scene])
 
     // 阴影等改动放 effect，避免每次渲染重复执行；克隆体默认共享 geometry/material
     useEffect(() => {
@@ -58,15 +71,16 @@ export default function ModelObstacle({
 
     return<group position={position}>
             <mesh
-                geometry={boxGeometry}
-                scale={[4, 0.2, 4]}
+                geometry={floorGeometry}
                 material={floorMaterial2}
                 position={[0, -0.1, 0]}
                 receiveShadow={true}
             >
             </mesh>
             <RigidBody
-                type="fixed"
+                ref={obstacle}
+                type="kinematicPosition"
+                userData={{ kind: 'obstacle' }}
                 colliders={colliders}
                 restitution={0.2}
                 friction={0}

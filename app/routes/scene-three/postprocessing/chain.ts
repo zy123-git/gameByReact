@@ -6,7 +6,7 @@ import { createCrack } from "./effects/crack"
 
 // 特效顺序在这里维护：新增特效 = 新建 effects/xxx.ts + 这里加一行
 // const FACTORIES: EffectFactory[] = [createDoF, createBloom, createSobel, createCrack]
-const FACTORIES: EffectFactory[] = [createCrack, createBloom, createDoF]
+const FACTORIES: EffectFactory[] = [createCrack, createBloom, createSobel, createDoF]
 
 export function buildChain(ctx: EffectContext) {
 
