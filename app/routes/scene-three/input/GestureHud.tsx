@@ -1,0 +1,304 @@
+import { useEffect, useRef, type CSSProperties } from 'react'
+import useGame from '../stroe/useGame'
+import useGesture, { subscribeGesturePreview } from './useGesture'
+
+const panelStyle: CSSProperties = {
+    position: 'fixed',
+    right: 16,
+    bottom: 16,
+    width: 220,
+    padding: 12,
+    borderRadius: 12,
+    background: 'rgba(10, 14, 24, 0.9)',
+    border: '1px solid rgba(255, 255, 255, 0.12)',
+    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
+    color: '#e5e7eb',
+    fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+    fontSize: 12,
+    lineHeight: 1.5,
+    zIndex: 30,
+}
+
+const headerStyle: CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+}
+
+const buttonStyle: CSSProperties = {
+    cursor: 'pointer',
+    border: 'none',
+    borderRadius: 8,
+    padding: '4px 12px',
+    fontSize: 12,
+    fontWeight: 600,
+    color: '#06231c',
+    background: 'linear-gradient(135deg, #5eead4, #34d399)',
+}
+
+const linkStyle: CSSProperties = {
+    display: 'block',
+    marginTop: 8,
+    padding: '5px 8px',
+    borderRadius: 8,
+    border: '1px solid rgba(94, 234, 212, 0.35)',
+    color: '#5eead4',
+    textAlign: 'center',
+    textDecoration: 'none',
+    fontSize: 11,
+}
+
+const barTrackStyle: CSSProperties = {
+    height: 6,
+    borderRadius: 3,
+    background: 'rgba(255, 255, 255, 0.12)',
+    overflow: 'hidden',
+    marginTop: 4,
+}
+
+const padStyle: CSSProperties = {
+    position: 'relative',
+    width: 56,
+    height: 56,
+    borderRadius: 10,
+    background: 'rgba(255, 255, 255, 0.08)',
+    border: '1px solid rgba(255, 255, 255, 0.14)',
+    flexShrink: 0,
+}
+
+const padDotStyle: CSSProperties = {
+    position: 'absolute',
+    width: 10,
+    height: 10,
+    borderRadius: '50%',
+    background: '#5eead4',
+    boxShadow: '0 0 8px rgba(94, 234, 212, 0.8)',
+    transform: 'translate(-50%, -50%)',
+}
+
+const previewWrapStyle: CSSProperties = {
+    position: 'relative',
+    width: '100%',
+    aspectRatio: '4 / 3',
+    borderRadius: 8,
+    overflow: 'hidden',
+    background: '#0b1020',
+    border: '1px solid rgba(255, 255, 255, 0.1)',
+    marginBottom: 8,
+}
+
+const previewCanvasStyle: CSSProperties = {
+    width: '100%',
+    height: '100%',
+    objectFit: 'contain',
+    display: 'none',
+}
+
+const previewPlaceholderStyle: CSSProperties = {
+    position: 'absolute',
+    inset: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: '#6b7280',
+    fontSize: 11,
+}
+
+const STATUS_COLOR = {
+    idle: '#9ca3af',
+    connecting: '#fbbf24',
+    ready: '#34d399',
+    error: '#f87171',
+} as const
+
+export default function GestureHud() {
+    // 手势状态只保存在 HUD 这个叶子组件内，避免每次识别结果更新都重渲染整个 3D 场景
+    const {
+        enabled,
+        status,
+        error,
+        hand,
+        labelCn,
+        confidence,
+        dx,
+        dy,
+        toggle,
+    } = useGesture()
+    const phase = useGame((state) => state.phase)
+    const previewRef = useRef<HTMLCanvasElement>(null)
+    const placeholderRef = useRef<HTMLDivElement>(null)
+
+    // 预览帧用 createImageBitmap 在后台线程解码后画到 canvas，不经过 React state
+    useEffect(() => {
+        if (!enabled) return
+        const canvas = previewRef.current
+        if (!canvas) return
+        canvas.style.display = 'none'
+        if (placeholderRef.current) placeholderRef.current.style.display = 'flex'
+
+        let cancelled = false
+        let busy = false
+        let pending: ArrayBuffer | null = null
+
+        const draw = async (buffer: ArrayBuffer) => {
+            if (busy) {
+                pending = buffer
+                return
+            }
+            busy = true
+            try {
+                const bitmap = await createImageBitmap(new Blob([buffer], { type: 'image/jpeg' }))
+                const el = previewRef.current
+                if (el && !cancelled) {
+                    if (el.width !== bitmap.width || el.height !== bitmap.height) {
+                        el.width = bitmap.width
+                        el.height = bitmap.height
+                    }
+                    el.getContext('2d')?.drawImage(bitmap, 0, 0)
+                    el.style.display = 'block'
+                    if (placeholderRef.current) placeholderRef.current.style.display = 'none'
+                }
+                bitmap.close()
+            } catch {
+                // 忽略单帧解码失败
+            } finally {
+                busy = false
+                if (pending && !cancelled) {
+                    const next = pending
+                    pending = null
+                    void draw(next)
+                }
+            }
+        }
+
+        const unsubscribe = subscribeGesturePreview((data) => {
+            if (cancelled) return
+            if (!data) {
+                const el = previewRef.current
+                if (el) el.style.display = 'none'
+                if (placeholderRef.current) placeholderRef.current.style.display = 'flex'
+                return
+            }
+            void draw(data)
+        })
+
+        return () => {
+            cancelled = true
+            unsubscribe()
+        }
+    }, [enabled])
+
+    const showResult = enabled && status === 'ready'
+    const dotLeft = `${50 + Math.max(-1, Math.min(1, dx)) * 42}%`
+    const dotTop = `${50 - Math.max(-1, Math.min(1, dy)) * 42}%`
+
+    return (
+        <div style={panelStyle}>
+            <div style={headerStyle}>
+                <span style={{ fontWeight: 600, fontSize: 13 }}>手势控制</span>
+                <button type="button" style={buttonStyle} onClick={toggle}>
+                    {enabled ? '关闭' : '开启'}
+                </button>
+            </div>
+
+            {enabled && (
+                <>
+                    {status === 'error' && error && (
+                        <div style={{ color: STATUS_COLOR.error, marginTop: 4, fontSize: 11 }}>
+                            {error}
+                        </div>
+                    )}
+
+                    {status !== 'error' && (
+                        <>
+                            <div style={previewWrapStyle}>
+                                <canvas
+                                    ref={previewRef}
+                                    style={previewCanvasStyle}
+                                />
+                                <div ref={placeholderRef} style={previewPlaceholderStyle}>
+                                    {status === 'ready' ? '等待画面…' : '连接手势服务中…'}
+                                </div>
+                            </div>
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    marginTop: 4,
+                                }}
+                            >
+                                <span style={{ fontWeight: 600 }}>
+                                    {showResult ? (hand ? labelCn : '未检测到手') : '连接手势服务中…'}
+                                </span>
+                                <span style={{ color: STATUS_COLOR[status] }}>
+                                    {showResult && hand ? `${Math.round(confidence * 100)}%` : ''}
+                                </span>
+                            </div>
+                            <div style={barTrackStyle}>
+                                <div
+                                    style={{
+                                        height: '100%',
+                                        width: `${showResult && hand ? Math.round(confidence * 100) : 0}%`,
+                                        borderRadius: 3,
+                                        background: 'linear-gradient(90deg, #34d399, #5eead4)',
+                                        transition: 'width 0.12s linear',
+                                    }}
+                                />
+                            </div>
+
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 12,
+                                    marginTop: 10,
+                                }}
+                            >
+                                <div style={padStyle}>
+                                    <div style={{ ...padDotStyle, left: dotLeft, top: dotTop }} />
+                                </div>
+                                <div style={{ color: '#9ca3af', fontSize: 11 }}>
+                                    <div>移动 X {dx.toFixed(2)}</div>
+                                    <div>移动 Z {dy.toFixed(2)}</div>
+                                </div>
+                            </div>
+
+                            <div style={{ marginTop: 8, color: '#9ca3af', fontSize: 11 }}>
+                                {phase === 'playing' ? (
+                                    <>
+                                        移动：张掌，手掌进入画面四边 3/7 区域（中心不动）
+                                        <br />
+                                        跳跃：握拳（保持可连续跳跃）
+                                    </>
+                                ) : phase === 'ready' ? (
+                                    <span style={{ color: '#fbbf24' }}>
+                                        做「开始」手势，或点击画面中央「点击开始」/ 按任意键进入游戏
+                                    </span>
+                                ) : (
+                                    <span style={{ color: '#fbbf24' }}>
+                                        本局已结束，点击画面中央「再来」重新开始
+                                    </span>
+                                )}
+                            </div>
+                        </>
+                    )}
+
+                    <a href="http://127.0.0.1:8766/" target="_blank" rel="noreferrer" style={linkStyle}>
+                        打开手势面板（预览 / 换模型 / 调阈值）
+                    </a>
+                </>
+            )}
+
+            {!enabled && (
+                <div style={{ color: '#9ca3af', fontSize: 11 }}>
+                    点击「开启」后连接本地手势服务；键盘仍可正常使用。
+                    <a href="http://127.0.0.1:8766/" target="_blank" rel="noreferrer" style={linkStyle}>
+                        打开独立手势面板
+                    </a>
+                </div>
+            )}
+        </div>
+    )
+}
