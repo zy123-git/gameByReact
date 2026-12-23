@@ -1,0 +1,115 @@
+.interface {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  font-family: "ChillCalligraphy", sans-serif;
+  pointer-events: none;
+}
+
+.hud {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 28px;
+
+  --time-font-size: 52px;
+  --time-padding-y: 18px;
+  --time-padding-x: 72px;
+  --time-min-width: 320px;
+}
+
+.time {
+  padding: var(--time-padding-y) var(--time-padding-x);
+  min-width: var(--time-min-width);
+  text-align: center;
+
+  font-size: var(--time-font-size);
+  line-height: 1;
+  letter-spacing: 2px;
+  color: #ffffff;
+
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 14px;
+}
+
+.speed {
+  position: absolute;
+  left: 100%;
+  bottom: 0;
+  margin-left: 12px;
+
+  padding: calc(var(--time-padding-y) * 2 / 3) calc(var(--time-padding-x) * 2 / 3);
+  min-width: calc(var(--time-min-width) * 2 / 3);
+  text-align: center;
+
+  font-size: calc(var(--time-font-size) * 2 / 3);
+  line-height: 1;
+  letter-spacing: 2px;
+  color: #ffffff;
+
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: calc(14px * 2 / 3);
+}
+
+.unit {
+  margin-left: 6px;
+  font-size: 0.6em;
+  letter-spacing: 1px;
+  opacity: 0.75;
+}
+
+.reset {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+
+  padding: 14px 56px;
+  text-align: center;
+  font-size: 30px;
+  color: #ffffff;
+
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  pointer-events: auto;
+
+  transition: background 0.2s ease;
+}
+
+.reset:hover {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.start {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+
+  padding: 16px 48px;
+  text-align: center;
+  font-size: 30px;
+  color: #ffffff;
+
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  pointer-events: auto;
+
+  transition: background 0.2s ease;
+}
+
+.start:hover {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.startHint {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 1px;
+  opacity: 0.85;
+}

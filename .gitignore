@@ -1,0 +1,11 @@
+.DS_Store
+.env
+/node_modules/
+
+# React Router
+/.react-router/
+/build/
+
+# 训练/素材与运行日志（不参与前端开发服务器扫描）
+/手势识别项目/
+/logs/

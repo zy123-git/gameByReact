@@ -1,0 +1,196 @@
+{
+  "classes": [
+    "start",
+    "pause",
+    "next",
+    "vol_up",
+    "call",
+    "dislike",
+    "four",
+    "like",
+    "mute",
+    "ok",
+    "palm",
+    "peace_inverted",
+    "stop",
+    "stop_inverted",
+    "three",
+    "three2",
+    "two_up",
+    "two_up_inverted"
+  ],
+  "class_to_idx": {
+    "start": 0,
+    "pause": 1,
+    "next": 2,
+    "vol_up": 3,
+    "call": 4,
+    "dislike": 5,
+    "four": 6,
+    "like": 7,
+    "mute": 8,
+    "ok": 9,
+    "palm": 10,
+    "peace_inverted": 11,
+    "stop": 12,
+    "stop_inverted": 13,
+    "three": 14,
+    "three2": 15,
+    "two_up": 16,
+    "two_up_inverted": 17
+  },
+  "num_classes": 18,
+  "crop_margin": 0.2,
+  "task_map": {
+    "start": {
+      "display_cn": "开始",
+      "group": "command",
+      "source": "archive begin + HaGRID one",
+      "action": {
+        "type": "play"
+      }
+    },
+    "pause": {
+      "display_cn": "暂停",
+      "group": "command",
+      "source": "archive pause + HaGRID fist",
+      "action": {
+        "type": "pause"
+      }
+    },
+    "next": {
+      "display_cn": "下一首",
+      "group": "command",
+      "source": "archive switch + HaGRID peace",
+      "action": {
+        "type": "next"
+      }
+    },
+    "vol_up": {
+      "display_cn": "音量 +10",
+      "group": "command",
+      "source": "archive volume + HaGRID rock",
+      "action": {
+        "type": "volume_step",
+        "delta": 10
+      }
+    },
+    "call": {
+      "display_cn": "打电话",
+      "group": "hagrid",
+      "source": "HaGRID call",
+      "action": {
+        "type": "none"
+      }
+    },
+    "dislike": {
+      "display_cn": "拇指向下",
+      "group": "hagrid",
+      "source": "HaGRID dislike",
+      "action": {
+        "type": "none"
+      }
+    },
+    "four": {
+      "display_cn": "四",
+      "group": "hagrid",
+      "source": "HaGRID four",
+      "action": {
+        "type": "none"
+      }
+    },
+    "like": {
+      "display_cn": "点赞",
+      "group": "hagrid",
+      "source": "HaGRID like",
+      "action": {
+        "type": "none"
+      }
+    },
+    "mute": {
+      "display_cn": "静音",
+      "group": "hagrid",
+      "source": "HaGRID mute",
+      "action": {
+        "type": "none"
+      }
+    },
+    "ok": {
+      "display_cn": "OK",
+      "group": "hagrid",
+      "source": "HaGRID ok",
+      "action": {
+        "type": "none"
+      }
+    },
+    "palm": {
+      "display_cn": "张掌",
+      "group": "hagrid",
+      "source": "HaGRID palm",
+      "action": {
+        "type": "none"
+      }
+    },
+    "peace_inverted": {
+      "display_cn": "反手剪刀手",
+      "group": "hagrid",
+      "source": "HaGRID peace_inverted",
+      "action": {
+        "type": "none"
+      }
+    },
+    "stop": {
+      "display_cn": "停止",
+      "group": "hagrid",
+      "source": "HaGRID stop",
+      "action": {
+        "type": "none"
+      }
+    },
+    "stop_inverted": {
+      "display_cn": "反手停止",
+      "group": "hagrid",
+      "source": "HaGRID stop_inverted",
+      "action": {
+        "type": "none"
+      }
+    },
+    "three": {
+      "display_cn": "三",
+      "group": "hagrid",
+      "source": "HaGRID three",
+      "action": {
+        "type": "none"
+      }
+    },
+    "three2": {
+      "display_cn": "三（另一姿势）",
+      "group": "hagrid",
+      "source": "HaGRID three2",
+      "action": {
+        "type": "none"
+      }
+    },
+    "two_up": {
+      "display_cn": "双指向上",
+      "group": "hagrid",
+      "source": "HaGRID two_up",
+      "action": {
+        "type": "none"
+      }
+    },
+    "two_up_inverted": {
+      "display_cn": "反手双指向上",
+      "group": "hagrid",
+      "source": "HaGRID two_up_inverted",
+      "action": {
+        "type": "none"
+      }
+    }
+  },
+  "notes": {
+    "dataset": "自建 18 类手势数据集：现有 4 类命令手势 + HaGRID 30k 小样本 18 类（其中 fist/one/peace/rock 分别并入 pause/start/next/vol_up）",
+    "removed_digits": "原 0-9 数字手势（vol_0~vol_90）已移除，备份在 _backup_14类_去数字前_20261222/",
+    "updated_at": "2026-12-22T20:32:56"
+  }
+}
