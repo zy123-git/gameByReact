@@ -3,11 +3,8 @@ import { RigidBody, CuboidCollider } from "@react-three/rapier"
 import { useMemo, useEffect } from "react"
 import { useGLTF, Float, Text } from "@react-three/drei"
 import { attachTroikaSdfText } from "../shaders/textSdf"
-import { floorGeometry, floorMaterial1, floorMaterial2, wallMaterial, obstacleMaterial } from "./assets"
+import { floorGeometry, floorMaterial1, floorMaterial2, wallMaterial } from "./assets"
 import { pickBlock } from "./blocks"
-import { useScratchOn } from "./materials/scratch"
-import { useWhiteScratchOn } from "./materials/whiteScratch"
-import { useGrayRockTileOn } from "./materials/grayRockTile"
 
 function BlockStart({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple }){
     return <group position={ position }>
@@ -123,9 +120,6 @@ function createTiledBox(width: number, height: number, depth: number, tileSize: 
 }
 
 function Bounds({length=1}){
-    // 给共享的墙壁材质挂上黑色刮痕贴图
-    useScratchOn(wallMaterial)
-
     const wallWidth = 0.3
     const wallHeight = 1.5
     const tileSize = 1.5
@@ -172,11 +166,6 @@ function Bounds({length=1}){
 }
 
 export default function Cell({ count = 8 , seed=0 }){
-    // 给共享的障碍物材质挂上灰色岩石砖块贴图，地板分别挂上白色/黑色刮痕贴图
-    useGrayRockTileOn(obstacleMaterial)
-    useWhiteScratchOn(floorMaterial1)
-    useScratchOn(floorMaterial2)
-
     const blocks = useMemo(()=>{
         const blocks = []
 

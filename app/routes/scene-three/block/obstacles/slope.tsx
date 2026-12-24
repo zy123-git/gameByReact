@@ -48,7 +48,7 @@ export default function ModelObstacle({
         if (!rigidBody) return
 
         const time = state.clock.elapsedTime * speed
-        const x = Math.sin(time + timeOffset) * 0.1
+        const x = Math.sin(time + timeOffset) * 1.0
         rigidBody.setNextKinematicTranslation({ x: position[0] + x, y: position[1], z: position[2] })
     })
 

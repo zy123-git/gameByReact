@@ -38,13 +38,14 @@ export const obstacleAxeGeometry = createTiledBoxGeometry(1.5, 1.5, 0.3)
 // 障碍物地板：使用按面平铺的 UV，避免刮痕贴图被非等比缩放拉伸
 export const floorGeometry = createTiledBoxGeometry(4, 0.2, 4)
 
-// 开始/终点地板：使用白色刮痕贴图（贴图在 Cell 中通过 useWhiteScratchOn 挂载），颜色与粗糙度由贴图决定
+// 以下 5 个材质是材质库的共享槽位，贴图与参数在 Canvas 内由 MaterialBinder 根据用户选择动态挂载
+// 开始/终点地板：默认使用白色刮痕贴图
 export const floorMaterial1 = new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0, roughness: 1, envMapIntensity: 2 })
-// 障碍物地板：使用黑色刮痕贴图（贴图在 Cell 中通过 useScratchOn 挂载），颜色与粗糙度由贴图决定
+// 障碍物地板：默认使用黑色刮痕贴图
 export const floorMaterial2 = new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0, roughness: 1, envMapIntensity: 1.8 })
-// 障碍物本体：使用灰色岩石砖块贴图（贴图在 Cell 中通过 useGrayRockTileOn 挂载），颜色与粗糙度由贴图决定
+// 障碍物本体：默认使用灰色岩石砖块贴图
 export const obstacleMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0, roughness: 1 })
-// 增益地块：青色，与普通淡紫地板区分
+// 增益地块：默认青色纯色，与普通淡紫地板区分
 export const boostMaterial = new THREE.MeshStandardMaterial({ color: '#2fc7b4', metalness: 0, roughness: 0.16, envMapIntensity: 1.8 })
-// 四周墙壁：使用黑色刮痕贴图（贴图在 Bounds 中通过 useScratchOn 挂载），颜色与粗糙度由贴图决定
+// 四周墙壁：默认使用黑色刮痕贴图
 export const wallMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0, roughness: 1, envMapIntensity: 1.4 })

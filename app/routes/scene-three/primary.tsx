@@ -9,6 +9,8 @@ import BasicLights from "./lights/basicLights"
 import GradientSky from "./lights/GradientSky"
 import Player from './player/basicPlayer';
 import Interface from './interface/basic';
+import MaterialPanel from './interface/MaterialPanel';
+import MaterialBinder from './materials/MaterialBinder';
 import useGame from './stroe/useGame';
 
 export default function home() {
@@ -27,6 +29,7 @@ export default function home() {
         ]}
       >
         <GameCanvas>
+          <MaterialBinder />
           <OrbitControls target={[0,1,4]}/>
           <GradientSky />
           <BasicLights />
@@ -36,6 +39,7 @@ export default function home() {
           </Physics>   
         </GameCanvas>
         <Interface></Interface>
+        <MaterialPanel />
       </KeyboardControls>
       
     </div>
