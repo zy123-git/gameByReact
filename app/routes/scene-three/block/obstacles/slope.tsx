@@ -2,7 +2,7 @@ import * as THREE from "three"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { useGLTF } from "@react-three/drei"
-import { RapierRigidBody, RigidBody } from "@react-three/rapier"
+import { CuboidCollider, RapierRigidBody, RigidBody } from "@react-three/rapier"
 import type { ObstacleProps } from "./types"
 import slopeUrl from "~/assets/models/obstacles/slope.glb?url"
 import { floorGeometry, floorMaterial2, obstacleMaterial } from "../assets"
@@ -43,6 +43,8 @@ export default function ModelObstacle({
     const [speed] = useState(() => (Math.random() + 0.2) * (Math.random() > 0.5 ? 1 : -1))
     const [timeOffset] = useState(() => Math.random() * Math.PI * 2)
 
+    useEffect(() => () => { obstacle.current = null }, [])
+
     useFrame((state) => {
         const rigidBody = obstacle.current
         if (!rigidBody) return
@@ -77,10 +79,12 @@ export default function ModelObstacle({
                 receiveShadow={true}
             >
             </mesh>
+            <CuboidCollider args={[2, 0.1, 2]} position={[0, -0.1, 0]} friction={1} restitution={0.2} />
+            {/* 斜坡属于地形而非障碍物：不扣血，也不被「清除障碍」道具移除 */}
             <RigidBody
                 ref={obstacle}
                 type="kinematicPosition"
-                userData={{ kind: 'obstacle' }}
+                userData={{ kind: 'ramp' }}
                 colliders={colliders}
                 restitution={0.2}
                 friction={0}

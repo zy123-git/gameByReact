@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""在交接包内重训 14 类分类模型（默认 MobileNetV2 / EfficientNet-B0，可加 ResNet18）。
+"""在交接包内重训 18 类分类模型（默认 MobileNetV2 / EfficientNet-B0，可加 ResNet18）。
 
 用法（在交接包根目录，先确保已执行 make_splits.py）：
   python train/train_classifier.py                                  # 训 MobileNetV2 + EfficientNet-B0，各 12 轮

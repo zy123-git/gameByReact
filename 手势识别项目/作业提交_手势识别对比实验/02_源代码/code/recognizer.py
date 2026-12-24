@@ -1,20 +1,21 @@
 # -*- coding: utf-8 -*-
-"""统一 14 类手势识别 —— 自包含推理模块（数字 0-9 音量档位 + 4 个真实命令手势 start/pause/next/vol_up）。
+"""统一 18 类手势识别 —— 自包含推理模块（start/pause/next/vol_up 4 个命令手势 + 14 个 HaGRID 静态手势）。
 
-“上一首 / 音量-10”无真实训练数据，由 code/gesture_rules.py 的 MediaPipe 手势规则模块补充。
+类别定义见 `labels.json`；原 0-9 数字手势已移除。
+可选的「上一首 / 音量-10」等挥动动作由 `gesture_rules.py` 的 MediaPipe 手势规则模块补充（默认关闭）。
 
 依赖：torch, torchvision, opencv-python, numpy, pillow, ultralytics（均已在本机 cv 环境装好）
 用法：
     from recognizer import GestureRecognizer
     rec = GestureRecognizer.load()                          # 默认 MobileNetV2 + 手部检测器
-    out = rec.recognize(frame_bgr)                          # 检测手部 → 14 类分类 → 语义动作
+    out = rec.recognize(frame_bgr)                          # 检测手部 → 18 类分类 → 语义动作
     print(out["label"], out["label_cn"], out["confidence"], out["action"])
-    # out = {"label": "vol_30", "label_cn": "音量 30", "group": "digit",
-    #        "confidence": 0.98, "action": {"type": "set_volume", "value": 30, "mute": false},
+    # out = {"label": "palm", "label_cn": "张掌", "group": "hagrid",
+    #        "confidence": 0.98, "action": {"type": "none"},
     #        "bbox": [x1,y1,x2,y2], "det_confidence": 0.95, "probs": {...}, "latency_ms": 12.3}
     # 未检测到手：{"label": None, "label_cn": "未检测到手", "action": {"type": "none"}, ...}
 
-模型与类别说明见同级目录上层 `README.md` / `任务三交接说明.md`。
+模型与类别说明见 `labels.json` 与 `01_实验报告/对比实验报告.md`。
 """
 from __future__ import annotations
 
@@ -114,7 +115,7 @@ def build_model(arch: str, num_classes: int) -> nn.Module:
 
 
 class HandDetector:
-    """YOLOv8n 单类手部检测器（由统一 14 类数据集标注框训练）。"""
+    """YOLOv8n 单类手部检测器（由统一 18 类数据集标注框训练）。"""
 
     def __init__(self, weights: str | Path, conf: float = 0.15, iou: float = 0.5,
                  imgsz: int = 640, device: str = "auto"):

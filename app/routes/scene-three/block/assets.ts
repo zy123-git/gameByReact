@@ -48,3 +48,21 @@ export const obstacleMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff
 export const boostMaterial = new THREE.MeshStandardMaterial({ color: '#2fc7b4', metalness: 0, roughness: 0.16, envMapIntensity: 1.8 })
 // 四周墙壁：使用黑色刮痕贴图（贴图在 Bounds 中通过 useScratchOn 挂载），颜色与粗糙度由贴图决定
 export const wallMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0, roughness: 1, envMapIntensity: 1.4 })
+// 坑洞内壁与坑底：深色岩石，视觉上和正常地板明显区分
+export const pitMaterial = new THREE.MeshStandardMaterial({ color: '#2b2233', metalness: 0.05, roughness: 0.95 })
+// 危险边缘警示条：橙红自发光，提示前方有坑洞/断桥
+export const hazardMaterial = new THREE.MeshStandardMaterial({
+    color: '#ff6a2b',
+    emissive: '#ff3b00',
+    emissiveIntensity: 0.8,
+    metalness: 0.1,
+    roughness: 0.4,
+})
+// 弹跳柱：亮青色弹性表面
+export const bumperMaterial = new THREE.MeshStandardMaterial({
+    color: '#39e0ff',
+    emissive: '#0aa8d8',
+    emissiveIntensity: 0.45,
+    metalness: 0.1,
+    roughness: 0.25,
+})

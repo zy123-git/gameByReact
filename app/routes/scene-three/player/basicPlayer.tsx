@@ -7,16 +7,17 @@ import * as THREE from "three"
 import useGame from "../stroe/useGame";
 import Ball from "./ball";
 import BallGlow from "./ballGlow";
-import { sampleZones } from "../block/buffs/runtime";
+import { sampleZones } from "../block/buffs/runtime"
+import { checkItemPickups } from "../block/items/runtime";
 import { clearJump, controlState, hasBufferedJump, requestJump, resetControl } from "../input/controlState";
 
 // 撞击速度门槛：达到即进入角度判定
 const IMPACT_SPEED_THRESHOLD = 6
 // 正面撞击判定：相对速度与表面外法线夹角需 > 170°（等价余弦阈值）
 const HEAD_ON_COS = Math.cos(THREE.MathUtils.degToRad(150))
-// 键盘移动：与增益地块统一为「加速度 × 质量 × 物理步长」的冲量换算
-const MOVE_ACCELERATION = 5.5       // m/s²（约等于原先每秒 0.6 冲量的效果）
-const MOVE_TORQUE_PER_SECOND = 0.1  // 每秒角冲量，按物理步长缩放
+// 键盘/手势移动：与增益地块统一为「加速度 × 质量 × 物理步长」的冲量换算
+const MOVE_ACCELERATION = 4.2       // m/s²（较原先 5.5 下调约 24%，配合阻尼提升后最高速约降 35%）
+const MOVE_TORQUE_PER_SECOND = 0.08 // 每秒角冲量，按物理步长缩放
 // 起跳锁：成功起跳后短时间内忽略新的跳跃请求，避免连续冲量叠加导致跳得过高
 const JUMP_LOCK_MS = 250
 
@@ -40,6 +41,9 @@ export default function Player(){
     const restart = useGame((state)=>state.restart)
     const blocksCount = useGame((state)=>state.blocksCount)
     const hit = useGame((state)=>state.hit)
+    const damage = useGame((state)=>state.damage)
+    const fallFail = useGame((state)=>state.fallFail)
+    const shieldRef = useRef<THREE.Mesh>(null)
 
     // 上次成功起跳时间，用于起跳锁
     const lastJumpAt = useRef(0)
@@ -100,7 +104,9 @@ export default function Player(){
         const torqueZ = -ax * MOVE_TORQUE_PER_SECOND
 
         if (ax !== 0 || az !== 0) {
-            const scale = MOVE_ACCELERATION * mass * dt
+            // 低速/贴住障碍时额外助推，避免静摩擦把小球锁死在障碍物前
+            const boost = velocity.current.length() < 0.8 ? 1.8 : 1
+            const scale = MOVE_ACCELERATION * mass * dt * boost
             rigidBody.applyImpulse({ x: ax * scale, y: 0, z: az * scale }, true)
         }
         if (torqueX !== 0 || torqueZ !== 0) {
@@ -108,7 +114,13 @@ export default function Player(){
         }
 
         // 增益地块只在比赛进行中生效，避免菜单/结算阶段被推动
-        if (useGame.getState().phase !== 'playing') return
+        const game = useGame.getState()
+        if (game.phase !== 'playing') return
+
+        // 「加速」道具：5 秒内持续向前推进（随基础移速同步下调）
+        if (Date.now() < game.speedUntil) {
+            rigidBody.applyImpulse({ x: 0, y: 0, z: 4.5 * mass * dt }, true)
+        }
 
         const effects = sampleZones(rigidBody.translation())
         if (effects.length === 0) return
@@ -129,8 +141,13 @@ export default function Player(){
         }
     })
 
-    // 地面、墙壁、障碍物都参与判定：速度达到门槛，且相对速度与表面法线夹角 > 170° 才触发
+    // 地面、墙壁、障碍物都参与判定：速度达到门槛，且相对速度与表面法线夹角 > 170° 才触发裂缝演出
     const collisionEnter = ({ manifold, other }: CollisionEnterPayload)=>{
+        // 撞到障碍物扣 10 滴血（无敌期间由 store 内部免疫，并自带受伤冷却）
+        if ((other.rigidBody?.userData as { kind?: string } | undefined)?.kind === 'obstacle') {
+            damage()
+        }
+
         if (velocity.current.length() < IMPACT_SPEED_THRESHOLD) return
         if (manifold.numSolverContacts() === 0) return
 
@@ -167,6 +184,7 @@ export default function Player(){
     const reset = ()=>{
         resetControl()
         lastJumpAt.current = 0
+        body.current?.setGravityScale(1, true)
         body.current?.setTranslation({x:0,y:0,z:0},true)
         body.current?.setLinvel({x:0,y:0,z:0},true)
         body.current?.setAngvel({x:0,y:0,z:0},true)
@@ -174,13 +192,17 @@ export default function Player(){
 
     useEffect(()=>{
         const unsubscribeRestart = useGame.subscribe(
-            (state)=>{
-                return state.phase
-            },
+            (state)=>state.phase,
             (value)=>{
                 if(value=='ready')
                     reset()
             }
+        )
+
+        // 在 ready 阶段点「重新开始」只换随机种子、phase 不变，因此同时监听种子变化
+        const unsubscribeSeed = useGame.subscribe(
+            (state)=>state.blocksSeed,
+            ()=>reset()
         )
 
         const unsubscribeJump = subscribeKeys(
@@ -203,6 +225,7 @@ export default function Player(){
             unsubscribeJump()
             unsubscribeKeys()
             unsubscribeRestart()
+            unsubscribeSeed()
             resetControl()
         }
     },[])
@@ -213,8 +236,9 @@ export default function Player(){
         //相机控制
         if(!body.current) return //判空，如果不做后面所有相关值都要判空
         const bodyPosition = body.current.translation()
-        const cameraPosition = new THREE.Vector3(bodyPosition.x,bodyPosition.y+0.65,bodyPosition.z-2.25)
-        const cameraTarget = new THREE.Vector3(bodyPosition.x,bodyPosition.y+0.25,bodyPosition.z)
+        const viewY = Math.max(bodyPosition.y, 0.3) // 掉坑后镜头停留在赛道高度，不跟着坠入深渊
+        const cameraPosition = new THREE.Vector3(bodyPosition.x,viewY+0.65,bodyPosition.z-2.25)
+        const cameraTarget = new THREE.Vector3(bodyPosition.x,viewY+0.25,bodyPosition.z)
 
         smoothedCameraPosition.lerp(cameraPosition, delta * 5)
         smoothedCameraTarget.lerp(cameraTarget, delta * 5)
@@ -222,13 +246,28 @@ export default function Player(){
         state.camera.position.copy(smoothedCameraPosition)
         state.camera.lookAt(smoothedCameraTarget)
 
+        // 无敌护盾外观
+        if (shieldRef.current) {
+            shieldRef.current.visible = Date.now() < useGame.getState().invincibleUntil
+            shieldRef.current.rotation.y += delta * 2
+        }
+
+        // 道具拾取：距离判定为主，Rapier 传感器事件为辅，避免偶发漏捡
+        if (useGame.getState().phase === 'playing') {
+            checkItemPickups(bodyPosition)
+        }
+
         //终点检测
         if(bodyPosition.z > blocksCount*4+2) 
-            end()
+            end('finish')
 
-        //掉落检测
-        if(bodyPosition.y < -4)
-            end()
+        //掉入坑洞判定：球心低于赛道平面 0.9m 即血量归零、直接失败，并冻结下坠
+        if(bodyPosition.y < -0.9) {
+            body.current.setGravityScale(0, true)
+            body.current.setLinvel({x:0,y:0,z:0}, true)
+            body.current.setAngvel({x:0,y:0,z:0}, true)
+            fallFail()
+        }
     })
 
     return<>
@@ -237,13 +276,18 @@ export default function Player(){
             colliders={false}
             position={[0,1,0]}
             restitution={0.2}
-            friction={1}
-            angularDamping={0.5}
-            linearDamping={0.5}
+            friction={0.35}
+            angularDamping={0.6}
+            linearDamping={0.62}
             onCollisionEnter={collisionEnter}
         >
-            <BallCollider args={[0.3]} restitution={0.2} friction={1}></BallCollider>
+            <BallCollider args={[0.3]} restitution={0.2} friction={0.35}></BallCollider>
             <Ball />
+            {/* 无敌期间显示的金色护盾 */}
+            <mesh ref={shieldRef} visible={false}>
+                <sphereGeometry args={[0.46, 24, 16]} />
+                <meshBasicMaterial color="#fbbf24" transparent opacity={0.28} wireframe />
+            </mesh>
         </RigidBody>
 
         {/* 贴地发光贴片放在刚体外部，避免跟随球的 y 轴跳动 */}

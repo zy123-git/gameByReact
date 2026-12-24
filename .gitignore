@@ -11,4 +11,12 @@
 /手势识别项目/*
 !/手势识别项目/作业提交_手势识别对比实验/
 /手势识别项目/作业提交_手势识别对比实验/03_模型文件/
+# 手势模型权重体积较大，本地保留，不进入 Git
+/gesture/models/*.pth
+/gesture/models/*.pt
 /logs/
+__pycache__/
+*.pyc
+# 大型二进制资源（字体/模型）本地保留，不进入 Git
+/public/fonts/*.ttf
+/public/model/*.glb

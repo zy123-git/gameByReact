@@ -268,9 +268,11 @@ export default function GestureHud() {
                             <div style={{ marginTop: 8, color: '#9ca3af', fontSize: 11 }}>
                                 {phase === 'playing' ? (
                                     <>
-                                        移动：张掌，手掌进入画面四边 3/7 区域（中心不动）
+                                        移动：握拳（四边 3/7 区域）｜跳跃：张掌
                                         <br />
-                                        跳跃：握拳（保持可连续跳跃）
+                                        重新开始：拇指向下
+                                        <br />
+                                        道具栏 1 / 2 / 3：点赞 / OK / 摇滚（或按键 1 / 2 / 3）
                                     </>
                                 ) : phase === 'ready' ? (
                                     <span style={{ color: '#fbbf24' }}>
@@ -278,7 +280,7 @@ export default function GestureHud() {
                                     </span>
                                 ) : (
                                     <span style={{ color: '#fbbf24' }}>
-                                        本局已结束，点击画面中央「再来」重新开始
+                                        本局已结束，点击「重新开始」或做「拇指向下」手势
                                     </span>
                                 )}
                             </div>

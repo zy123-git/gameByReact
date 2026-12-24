@@ -6,16 +6,20 @@ import { useRenderBudget } from '../config/renderBudget'
 
 const WS_URL = (import.meta.env.VITE_GESTURE_WS as string | undefined) ?? 'ws://127.0.0.1:8765'
 
-// 状态机参数（手势服务推理约 12fps；置信度阈值由服务端/独立面板统一控制）
-const CONFIRM_FRAMES = 5
-// 跳跃快速通道：高置信度 1 帧触发，其余有效帧连续 2 帧触发，不等 5 帧稳定
-const FIST_FAST_CONF = 0.85
-const FIST_FAST_FRAMES = 1
-const FIST_CONFIRM_FRAMES = 2
+// 状态机参数（手势服务推理约 28fps；置信度阈值由服务端/独立面板统一控制）
+const CONFIRM_FRAMES = 3
+// 跳跃快速通道：高置信度 1 帧触发，其余有效帧连续 2 帧触发，不等 3 帧稳定
+const JUMP_FAST_CONF = 0.85
+const JUMP_FAST_FRAMES = 1
+const JUMP_CONFIRM_FRAMES = 2
 // 手势标签与语义（与 labels.json 对应）
-const PALM_LABEL = 'palm'   // 张掌：移动
-const FIST_LABEL = 'pause'  // 握拳（HaGRID fist 并入 pause）：跳跃
+const MOVE_LABEL = 'pause'  // 握拳（HaGRID fist 并入 pause）：移动
+const JUMP_LABEL = 'palm'   // 张掌：跳跃
 const START_LABEL = 'start' // 开始：等效点击「点击开始」
+// 四个新增单次触发手势（均取自 18 类模型，与 palm / pause / start 区分明显）
+const RESTART_LABEL = 'dislike'                       // 拇指向下：重新开始
+const ITEM_LABELS = ['like', 'ok', 'vol_up'] as const  // 点赞 / OK / 摇滚：道具栏 1 / 2 / 3
+const ONE_SHOT_LABELS = new Set<string>([RESTART_LABEL, ...ITEM_LABELS])
 // 3/7 分区阈值：画面左/右/上/下 3/7 区域 ⇔ |dx| 或 |dy| ≥ 1/7（dx/dy 为手中心相对画面中心的归一化偏移）
 const ZONE_THRESHOLD = 1 / 7
 
@@ -56,7 +60,8 @@ export default function useGesture() {
         pendingCount: 0,
         stableClass: 'neutral',
         startArmed: true,
-        fistStreak: 0,
+        actionArmed: true,
+        jumpStreak: 0,
     })
 
     // 手势开启期间让游戏渲染主动让出资源；关闭后恢复满档
@@ -95,7 +100,8 @@ export default function useGesture() {
         machine.pendingCount = 0
         machine.stableClass = 'neutral'
         machine.startArmed = true
-        machine.fistStreak = 0
+        machine.actionArmed = true
+        machine.jumpStreak = 0
 
         const handleState = (msg: GestureMessage) => {
             const now = performance.now()
@@ -127,17 +133,30 @@ export default function useGesture() {
             // 开始手势解除武装后需离开 start 才能再次触发
             if (rawClass !== START_LABEL) m.startArmed = true
 
+            // 四种单次触发手势：离开对应手势后才能再次触发，避免长按刷屏
+            if (!ONE_SHOT_LABELS.has(rawClass)) m.actionArmed = true
+            if (m.actionArmed && active === RESTART_LABEL) {
+                m.actionArmed = false
+                useGame.getState().restart()
+            } else if (phase === 'playing' && m.actionArmed) {
+                const slot = (ITEM_LABELS as readonly string[]).indexOf(active)
+                if (slot >= 0) {
+                    m.actionArmed = false
+                    useGame.getState().useItem(slot)
+                }
+            }
+
             if (phase === 'ready') {
                 // 菜单阶段：仅「开始」手势等效点击中央「点击开始」按钮
-                m.fistStreak = 0
+                m.jumpStreak = 0
                 setGestureMove(0, 0)
                 if (active === START_LABEL && m.startArmed) {
                     m.startArmed = false
                     useGame.getState().start()
                 }
             } else if (phase === 'playing') {
-                // 2) 移动：仅张掌手势生效，按画面四边 3/7 分区触发，中心区域不移动
-                if (active === PALM_LABEL && hand) {
+                // 2) 移动：仅握拳手势生效，按画面四边 3/7 分区触发，中心区域不移动
+                if (active === MOVE_LABEL && hand) {
                     // 预览画面已水平镜像：dx 为原始摄像头坐标（右偏为负），对应镜像画面左 3/7 → A，右 3/7 → D
                     const moveX =
                         dx >= ZONE_THRESHOLD ? 1 : dx <= -ZONE_THRESHOLD ? -1 : 0
@@ -148,17 +167,17 @@ export default function useGesture() {
                     setGestureMove(0, 0)
                 }
 
-                // 3) 跳跃：握拳手势走快速通道，持续维持等效按住空格
-                const fistValid = hand && label === FIST_LABEL
-                if (fistValid) {
-                    m.fistStreak += 1
-                    const needFrames = confidence >= FIST_FAST_CONF ? FIST_FAST_FRAMES : FIST_CONFIRM_FRAMES
-                    if (m.fistStreak >= needFrames) requestJump()
+                // 3) 跳跃：张掌手势走快速通道，持续维持等效按住空格
+                const jumpValid = hand && label === JUMP_LABEL
+                if (jumpValid) {
+                    m.jumpStreak += 1
+                    const needFrames = confidence >= JUMP_FAST_CONF ? JUMP_FAST_FRAMES : JUMP_CONFIRM_FRAMES
+                    if (m.jumpStreak >= needFrames) requestJump()
                 } else {
-                    m.fistStreak = 0
+                    m.jumpStreak = 0
                 }
             } else {
-                m.fistStreak = 0
+                m.jumpStreak = 0
                 setGestureMove(0, 0)
             }
 

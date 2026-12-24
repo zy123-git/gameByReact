@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """手势识别服务：摄像头 -> 静态手势分类 + 挥手规则 -> WebSocket 推送。
 
-- WebSocket：ws://127.0.0.1:8765，约 12fps 推送 JSON 状态；
+- WebSocket：ws://127.0.0.1:8765，默认约 28fps 推送 JSON 状态；
 - 独立控制面板：http://127.0.0.1:8766/（模型切换、置信度调节、实时预览，不依赖游戏页面）。
 
 协议（客户端 -> 服务端）：
@@ -14,7 +14,7 @@
   {"type": "ready", ...config}
   {"type": "config", "model": ..., "available_models": [...], "conf_threshold": 0.75,
    "det_conf": 0.15, "rules_enabled": true, "rules_available": true, "classes": [...],
-   "display_cn": {...}, "fps": 12}
+   "display_cn": {...}, "fps": 28}
   {"type": "state", "ts": ..., "hand": true, "bbox": [...], "label": "start" | null,
    "label_cn": "...", "confidence": 0.93, "raw_label": "start", "raw_confidence": 0.93,
    "swipe": null, "dx": 0.18, "dy": -0.04, "latency_ms": 15.2, "preview": null}
@@ -33,6 +33,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import torch
 from websockets.asyncio.server import serve
 
 from gesture_rules import MotionRuleDetector
@@ -43,7 +44,7 @@ MODELS_DIR = BASE_DIR / "models"
 CONSOLE_FILE = BASE_DIR / "console.html"
 
 # 手位置 EMA 平滑系数（0~1，越大越跟手）
-POS_SMOOTH_ALPHA = 0.45
+POS_SMOOTH_ALPHA = 0.6
 # 客户端断开后摄像头空闲轮询间隔
 IDLE_SLEEP = 0.03
 
@@ -448,6 +449,8 @@ def raise_process_priority() -> None:
 
 def main() -> None:
     args = parse_args()
+    # 小模型用过多 CPU 线程反而更慢，限制为 2 线程以降低单帧推理耗时
+    torch.set_num_threads(2)
     raise_process_priority()
     try:
         asyncio.run(run_bridge(args))
