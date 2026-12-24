@@ -268,7 +268,7 @@ export default function GestureHud() {
                             <div style={{ marginTop: 8, color: '#9ca3af', fontSize: 11 }}>
                                 {phase === 'playing' ? (
                                     <>
-                                        移动：张掌（四边 3/7 区域）｜跳跃：握拳
+                                        移动：握拳（四边 3/7 区域）｜跳跃：张掌
                                         <br />
                                         重新开始：拇指向下
                                         <br />
