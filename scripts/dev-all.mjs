@@ -18,11 +18,15 @@ const GESTURE_HOST = process.env.GESTURE_HOST ?? '127.0.0.1'
 const GESTURE_PORT = Number(process.env.GESTURE_PORT ?? 8765)
 const CAMERA_INDEX = process.env.GESTURE_CAMERA ?? '0'
 const START_TIMEOUT_MS = Number(process.env.GESTURE_START_TIMEOUT ?? 90000)
-const DEFAULT_PYTHON = 'C:\\Users\\hs\\miniconda3\\envs\\cv\\python.exe'
+// 候选 Python 环境：优先本机可用的手势识别环境，兼容原作者路径
+const PYTHON_CANDIDATES = [
+    'D:\\Anaconda3\\envs\\gesture14\\python.exe',
+    'C:\\Users\\hs\\miniconda3\\envs\\cv\\python.exe',
+]
 const gestureOnly = process.argv.includes('--gesture-only')
 
 function resolvePython() {
-    for (const candidate of [process.env.GESTURE_PYTHON, DEFAULT_PYTHON]) {
+    for (const candidate of [process.env.GESTURE_PYTHON, ...PYTHON_CANDIDATES]) {
         if (candidate && existsSync(candidate)) return candidate
     }
     return process.platform === 'win32' ? 'python' : 'python3'

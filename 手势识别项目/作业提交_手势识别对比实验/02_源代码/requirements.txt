@@ -1,0 +1,30 @@
+# 手势识别_14类_交接包 运行环境（本机 conda cv 环境已全部装好）
+# 换机器参考：PyTorch 用 CUDA 13.0 版，mediapipe 用 --no-deps 安装后补 attrs/absl-py，protobuf 固定 4.25.8
+# 任务二 / 任务三 共用 conda 环境：cv（Python 3.12.16）实测版本
+# 本机已全部安装，无需重复安装；换机器时参考安装。
+numpy==2.5.4
+opencv-python==4.14.0
+pillow==13.0.0
+scikit-learn==1.9.1
+scikit-image==0.26.0
+matplotlib==3.11.2
+seaborn==0.13.2
+pandas==3.1.1
+joblib==1.6.0
+tqdm==4.70.1
+pynput==1.8.2
+ultralytics==8.4.228
+# PyTorch 使用 CUDA 13.0 版本（本机 RTX 4060 Laptop，驱动 621.01）：
+#   pip install torch==2.14.1+cu130 torchvision==0.29.1+cu130 \
+#       -f https://mirrors.aliyun.com/pytorch-wheels/cu130/
+torch==2.14.1
+torchvision==0.29.1
+
+# 任务三挥手规则（2026-12-22 新增）：mediapipe 0.10.21 需要 protobuf<5；用 --no-deps 安装后补 attrs/absl-py，
+# 避免它把 numpy 降级到 <2、opencv 被替换：
+#   pip install --no-deps mediapipe==0.10.21 -i https://mirrors.aliyun.com/pypi/simple/
+#   pip install protobuf==4.25.8 attrs absl-py -i https://mirrors.aliyun.com/pypi/simple/
+mediapipe==0.10.21
+protobuf==4.25.8
+attrs==26.1.0
+absl-py==2.5.1
