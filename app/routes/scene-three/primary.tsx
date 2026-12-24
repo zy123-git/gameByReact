@@ -10,6 +10,7 @@ import GradientSky from "./lights/GradientSky"
 import Player from './player/basicPlayer';
 import Interface from './interface/basic';
 import useGame from './stroe/useGame';
+import GestureHud from './input/GestureHud';
 
 export default function home() {
   const blocksCount = useGame((state)=>state.blocksCount)
@@ -36,6 +37,7 @@ export default function home() {
           </Physics>   
         </GameCanvas>
         <Interface></Interface>
+        <GestureHud />
       </KeyboardControls>
       
     </div>

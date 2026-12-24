@@ -4,7 +4,10 @@ import { useMemo, useEffect } from "react"
 import { useGLTF, Float, Text } from "@react-three/drei"
 import { attachTroikaSdfText } from "../shaders/textSdf"
 import { floorGeometry, floorMaterial1, floorMaterial2, wallMaterial, obstacleMaterial } from "./assets"
-import { pickBlock } from "./blocks"
+import { isHazardBlock, pickBlock } from "./blocks"
+import ItemPickup from "./items/ItemPickup"
+import { ITEM_TYPES, type ItemType } from "./items/types"
+import useGame from "../stroe/useGame"
 import { useScratchOn } from "./materials/scratch"
 import { useWhiteScratchOn } from "./materials/whiteScratch"
 import { useGrayRockTileOn } from "./materials/grayRockTile"
@@ -32,7 +35,9 @@ function BlockStart({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple })
 
         >
 
-        </mesh>    
+        </mesh>
+        {/* 起点地板碰撞体（赛道底板已改为逐格提供，坑洞才能真实挖空） */}
+        <CuboidCollider args={[2, 0.1, 2]} position={[0, -0.1, 0]} friction={1} restitution={0.2} />
     </group>
 }
 
@@ -73,10 +78,11 @@ function BlockEnd({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple }){
         <mesh  
           geometry={floorGeometry}
           material={floorMaterial1}
-          position={[0, 0, 0]}
+          position={[0, -0.1, 0]}
           receiveShadow={true}
         >
         </mesh>
+        <CuboidCollider args={[2, 0.1, 2]} position={[0, -0.1, 0]} friction={1} restitution={0.2} />
         <RigidBody 
             type="fixed" 
             position={[0,0.3,0]}
@@ -131,6 +137,16 @@ function Bounds({length=1}){
     const tileSize = 1.5
     const sideLength = (length + 2) * 4
 
+    // 赛道范围：起点格 z=-2，终点格 z=(length+1)*4+2
+    const startZ = -2
+    const endZ = (length + 1) * 4 + 2
+    const centerZ = (startZ + endZ) / 2
+    const halfDepth = (endZ - startZ) / 2
+    // 空气墙高度：覆盖坑洞深度到跳跃最高点之上，防止球飞出赛道两侧
+    const airWallBottom = -3
+    const airWallHeight = 10
+    const airWallCenterY = airWallBottom + airWallHeight / 2
+
     const { sideGeometry, backGeometry } = useMemo(() => ({
         sideGeometry: createTiledBox(wallWidth, wallHeight, sideLength, tileSize),
         backGeometry: createTiledBox(4, wallHeight, wallWidth, tileSize),
@@ -142,6 +158,7 @@ function Bounds({length=1}){
     }, [sideGeometry, backGeometry])
 
     return<>
+        {/* 可见矮墙：保留原有视觉风格 */}
         <RigidBody type="fixed" restitution={0.2} friction={0}>
             <mesh
                 position={[2.15,0.75,(length*2)+2]}
@@ -162,12 +179,15 @@ function Bounds({length=1}){
                 receiveShadow={true}
             ></mesh>
         </RigidBody>
-        <CuboidCollider
-            args={[2,0.1,(length+2)*2]}
-            position={[0,-0.1,(length+2)*2-2]}
-            restitution={0.2}
-            friction={1}
-        ></CuboidCollider>
+
+        {/* 不可见空气墙：左右高护栏 + 起点/终点封口。
+            地板碰撞逐格提供，坑洞真实挖空；不设底部兜底网，掉入坑洞会直接判定失败。 */}
+        <RigidBody type="fixed" colliders={false} restitution={0.2} friction={0.4}>
+            <CuboidCollider args={[0.25, airWallHeight / 2, halfDepth]} position={[2.25, airWallCenterY, centerZ]} />
+            <CuboidCollider args={[0.25, airWallHeight / 2, halfDepth]} position={[-2.25, airWallCenterY, centerZ]} />
+            <CuboidCollider args={[2.5, airWallHeight / 2, 0.25]} position={[0, airWallCenterY, startZ - 0.25]} />
+            <CuboidCollider args={[2.5, airWallHeight / 2, 0.25]} position={[0, airWallCenterY, endZ + 0.25]} />
+        </RigidBody>
     </>
 }
 
@@ -177,16 +197,34 @@ export default function Cell({ count = 8 , seed=0 }){
     useWhiteScratchOn(floorMaterial1)
     useScratchOn(floorMaterial2)
 
+    const obstaclesCleared = useGame((state)=>state.obstaclesCleared)
+
     const blocks = useMemo(()=>{
         const blocks = []
 
+        let prevHazard = false
         for(let i = 0; i < count; i++){
-            const type = pickBlock()
+            const type = pickBlock(prevHazard)
             blocks.push(type)
+            prevHazard = isHazardBlock(type)
         }
 
         return blocks
     },[count,seed])
+
+    // 在非坑洞/断桥地块上随机刷新道具，重开（seed 变化）时重新生成
+    const items = useMemo(()=>{
+        const spawned: { type: ItemType; position: [number, number, number] }[] = []
+        blocks.forEach((Block, index)=>{
+            if (isHazardBlock(Block)) return
+            if (Math.random() > 0.4) return
+            const type = ITEM_TYPES[Math.floor(Math.random() * ITEM_TYPES.length)]
+            const x = (Math.random() - 0.5) * 2.6
+            const z = (index + 1) * 4 + (Math.random() - 0.5) * 1.6
+            spawned.push({ type, position: [x, 0.5, z] })
+        })
+        return spawned
+    },[blocks,seed])
 
     return <>
         <BlockStart position={[0,0,0]}></BlockStart>
@@ -194,7 +232,11 @@ export default function Cell({ count = 8 , seed=0 }){
             <Block
                 key={index}
                 position={[0,0,(index+1)*4]}
+                cleared={obstaclesCleared}
             />
+        ))}
+        { items.map((item, index)=>(
+            <ItemPickup key={index} type={item.type} position={item.position} />
         ))}
         <BlockEnd position={[0,0,(count+1)*4]}></BlockEnd>
         <Bounds length={count}></Bounds>

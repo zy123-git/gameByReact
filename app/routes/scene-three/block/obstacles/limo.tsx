@@ -1,18 +1,21 @@
 import * as THREE from "three"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useFrame } from "@react-three/fiber"
-import { RigidBody } from "@react-three/rapier"
+import { CuboidCollider, RigidBody } from "@react-three/rapier"
 import type { RapierRigidBody } from "@react-three/rapier"
 import { floorGeometry, floorMaterial2, obstacleBarGeometry, obstacleMaterial } from "../assets"
 import type { ObstacleProps } from "./types"
 
 // 上下浮动的横杆
-export default function BlockLimo({ position = [0, 0, 0] }: ObstacleProps) {
+export default function BlockLimo({ position = [0, 0, 0], cleared = false }: ObstacleProps) {
     const obstacle = useRef<RapierRigidBody>(null)
     const [speed] = useState(() => (Math.random() + 0.2) * (Math.random() > 0.5 ? 1 : -1))
     const [timeOffset] = useState(() => Math.random() * Math.PI * 2)
 
+    useEffect(() => () => { obstacle.current = null }, [])
+
     useFrame((state) => {
+        if (cleared) return
         const rigidBody = obstacle.current
         if (!rigidBody) return
 
@@ -29,7 +32,8 @@ export default function BlockLimo({ position = [0, 0, 0] }: ObstacleProps) {
             receiveShadow={true}
         >
         </mesh>
-        <RigidBody
+        <CuboidCollider args={[2, 0.1, 2]} position={[0, -0.1, 0]} friction={1} restitution={0.2} />
+        {!cleared && <RigidBody
             ref={obstacle}
             type="kinematicPosition"
             userData={{ kind: 'obstacle' }}
@@ -44,6 +48,6 @@ export default function BlockLimo({ position = [0, 0, 0] }: ObstacleProps) {
                 castShadow={true}
             >
             </mesh>
-        </RigidBody>
+        </RigidBody>}
     </group>
 }
