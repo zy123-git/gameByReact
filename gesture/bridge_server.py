@@ -37,7 +37,7 @@ import torch
 from websockets.asyncio.server import serve
 
 from gesture_rules import MotionRuleDetector
-from recognizer import MODEL_FILES, GestureRecognizer
+from recognizer import DEFAULT_DETECTOR, MODEL_FILES, GestureRecognizer
 
 BASE_DIR = Path(__file__).resolve().parent
 MODELS_DIR = BASE_DIR / "models"
@@ -45,6 +45,8 @@ CONSOLE_FILE = BASE_DIR / "console.html"
 
 # 手位置 EMA 平滑系数（0~1，越大越跟手）
 POS_SMOOTH_ALPHA = 0.6
+# 类别概率 EMA 平滑系数：抑制不同摄像头/光照造成的单帧抖动，越大越跟手
+PROB_SMOOTH_ALPHA = 0.6
 # 客户端断开后摄像头空闲轮询间隔
 IDLE_SLEEP = 0.03
 
@@ -144,6 +146,20 @@ def start_console_server(host: str, port: int):
 
 
 async def run_bridge(args: argparse.Namespace) -> None:
+    # 启动前校验必需权重，避免他人克隆后因模型文件缺失静默降级、误以为识别不准
+    required_files = [MODELS_DIR / "labels.json", MODELS_DIR / DEFAULT_DETECTOR]
+    if str(args.model) in MODEL_FILES:
+        required_files.append(MODELS_DIR / MODEL_FILES[str(args.model)])
+    else:
+        required_files.append(Path(str(args.model)))
+    missing = [str(p) for p in required_files if not p.is_file()]
+    if missing:
+        raise RuntimeError(
+            "缺少手势识别模型文件：\n  - " + "\n  - ".join(missing)
+            + "\n请确认克隆了含权重的完整仓库（gesture/models/*.pth 与 *.pt 需随仓库提交），"
+            "或按 README 中的模型清单补齐。"
+        )
+
     print("[gesture] 正在加载手势识别模型...", flush=True)
     rec = GestureRecognizer.load(
         model=args.model, detector="auto", device=args.device, conf=args.det_conf
@@ -187,6 +203,7 @@ async def run_bridge(args: argparse.Namespace) -> None:
     config_lock = asyncio.Lock()
     smooth_dx = 0.0
     smooth_dy = 0.0
+    smooth_probs = None
     last_preview_t = 0.0
     frame_interval = 1.0 / max(1.0, float(args.fps))
     preview_interval = 1.0 / max(1.0, float(args.preview_fps))
@@ -224,7 +241,7 @@ async def run_bridge(args: argparse.Namespace) -> None:
                 preview_clients.discard(ws)
 
     async def apply_config(ws, data: dict) -> None:
-        nonlocal rec, current_model, conf_threshold, det_conf, rules_enabled
+        nonlocal rec, current_model, conf_threshold, det_conf, rules_enabled, smooth_probs
         async with config_lock:
             requested_model = data.get("model")
             if requested_model and requested_model != current_model:
@@ -244,6 +261,7 @@ async def run_bridge(args: argparse.Namespace) -> None:
                     await send_json(ws, {"type": "error", "message": f"模型切换失败: {exc}"})
                     return
                 rec = new_rec
+                smooth_probs = None
                 current_model = requested_model
                 print(f"[gesture] 已切换分类模型: {rec.display_name}", flush=True)
 
@@ -321,6 +339,19 @@ async def run_bridge(args: argparse.Namespace) -> None:
                 hand = raw_label is not None
                 bbox = out.get("bbox")
 
+                # 18 类概率做 EMA 平滑：抑制不同摄像头/光照导致的单帧抖动
+                if hand and out.get("probs"):
+                    probs = out["probs"]
+                    vec = np.array([probs.get(c, 0.0) for c in rec.classes], dtype=np.float32)
+                    smooth_probs = vec if smooth_probs is None else (
+                        smooth_probs + (vec - smooth_probs) * PROB_SMOOTH_ALPHA
+                    )
+                    s_idx = int(np.argmax(smooth_probs))
+                    raw_label = rec.classes[s_idx]
+                    raw_conf = float(smooth_probs[s_idx])
+                else:
+                    smooth_probs = None
+
                 swipe = None
                 if rules is not None and rules_enabled:
                     rule_out = rules.process(frame)
@@ -347,7 +378,7 @@ async def run_bridge(args: argparse.Namespace) -> None:
                 # 统一在服务端应用置信度阈值，游戏端与独立面板看到的结果一致
                 if hand and raw_label is not None and raw_conf >= conf_threshold:
                     label = raw_label
-                    label_cn = out.get("label_cn", raw_label)
+                    label_cn = rec.task_map.get(raw_label, {}).get("display_cn", raw_label)
                 elif hand and raw_label is not None:
                     label = None
                     label_cn = "置信度不足"

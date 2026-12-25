@@ -223,6 +223,13 @@ class GestureRecognizer:
             dp = MODELS_DIR / DEFAULT_DETECTOR
             if dp.is_file():
                 det_obj = HandDetector(dp, conf=conf, device="auto" if device == "auto" else device)
+            else:
+                # 静默降级为整帧中心裁剪会让准确率大幅下降，必须显式提示
+                print(
+                    f"[recognizer] 警告：缺少手部检测权重 {dp}，已降级为整帧中心裁剪，"
+                    "识别准确度会明显下降。请确认 gesture/models/hand_detector14.pt 已随仓库提交。",
+                    flush=True,
+                )
         elif str(detector).lower() != "none":
             dp = Path(detector)
             if not dp.is_file():
