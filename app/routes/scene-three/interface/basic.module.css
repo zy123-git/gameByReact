@@ -31,7 +31,6 @@
 
   background: rgba(0, 0, 0, 0.12);
   border-radius: 14px;
-  backdrop-filter: blur(4px);
 }
 
 .speed {
@@ -51,7 +50,6 @@
 
   background: rgba(0, 0, 0, 0.12);
   border-radius: calc(14px * 2 / 3);
-  backdrop-filter: blur(4px);
 }
 
 .unit {
@@ -83,4 +81,230 @@
 
 .reset:hover {
   background: rgba(0, 0, 0, 0.4);
+}
+
+.resetHint {
+  margin-top: 10px;
+  font-size: 14px;
+  letter-spacing: 1px;
+  opacity: 0.85;
+}
+
+.restartButton {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+
+  padding: 10px 24px;
+  font-family: inherit;
+  font-size: 18px;
+  letter-spacing: 2px;
+  color: #ffffff;
+
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  pointer-events: auto;
+
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.restartButton:hover {
+  background: rgba(0, 0, 0, 0.68);
+  transform: translateY(-1px);
+}
+
+/* 生命值 */
+.hearts {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.heartsLabel {
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: #e5e7eb;
+  margin-right: 4px;
+}
+
+.heartFull {
+  color: #fb7185;
+  text-shadow: 0 0 10px rgba(251, 113, 133, 0.7);
+}
+
+.heartEmpty {
+  color: rgba(255, 255, 255, 0.22);
+}
+
+.hpBar {
+  width: 120px;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+  border: 1px solid rgba(251, 113, 133, 0.45);
+}
+
+.hpFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f43f5e, #fb7185);
+  box-shadow: 0 0 10px rgba(251, 113, 133, 0.7);
+  transition: width 0.18s ease-out;
+}
+
+.buffInvincible,
+.buffSpeed,
+.buffClear {
+  margin-left: 6px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.buffInvincible { color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.6); }
+.buffSpeed { color: #22d3ee; border: 1px solid rgba(34, 211, 238, 0.6); }
+.buffClear { color: #e879f9; border: 1px solid rgba(232, 121, 249, 0.6); }
+
+.notice {
+  position: absolute;
+  top: 76px;
+  left: 24px;
+  padding: 7px 14px;
+  font-size: 15px;
+  letter-spacing: 1px;
+  color: #fef3c7;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 8px;
+  animation: noticeFade 1.8s ease-out forwards;
+}
+
+@keyframes noticeFade {
+  0% { opacity: 0; transform: translateY(-6px); }
+  12% { opacity: 1; transform: translateY(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 道具栏 */
+.inventory {
+  position: absolute;
+  left: 24px;
+  bottom: 82px;
+  padding: 8px 10px 10px;
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+}
+
+.inventoryLabel {
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #e5e7eb;
+  margin-bottom: 6px;
+}
+
+.slots {
+  display: flex;
+  gap: 8px;
+}
+
+.slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 62px;
+  padding: 4px;
+  font-family: inherit;
+  color: #ffffff;
+  background: rgba(15, 20, 30, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.slot:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: rgba(30, 40, 55, 0.85);
+}
+
+.slot:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.slotIndex {
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  font-size: 10px;
+  opacity: 0.65;
+}
+
+.slotDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-bottom: 3px;
+}
+
+.slotName {
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+.slotGesture {
+  font-size: 10px;
+  opacity: 0.72;
+}
+
+.start {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+
+  padding: 16px 48px;
+  text-align: center;
+  font-size: 30px;
+  color: #ffffff;
+
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  pointer-events: auto;
+
+  transition: background 0.2s ease;
+}
+
+.start:hover {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.startHint {
+  margin-top: 8px;
+  font-size: 14px;
+  letter-spacing: 1px;
+  opacity: 0.85;
 }

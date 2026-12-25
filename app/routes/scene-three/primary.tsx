@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { OrbitControls } from "@react-three/drei";
 import { Physics } from '@react-three/rapier';
 import { KeyboardControls } from '@react-three/drei';
@@ -12,10 +13,23 @@ import Interface from './interface/basic';
 import MaterialPanel from './interface/MaterialPanel';
 import MaterialBinder from './materials/MaterialBinder';
 import useGame from './stroe/useGame';
+import GestureHud from './input/GestureHud';
 
 export default function home() {
   const blocksCount = useGame((state)=>state.blocksCount)
   const blocksSeed = useGame((state)=>state.blocksSeed)
+
+  // 空格只负责跳跃：阻止聚焦在“重新开始”等按钮上时，浏览器按空格触发按钮点击
+  useEffect(()=>{
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Space") return
+      const target = event.target as HTMLElement | null
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return
+      event.preventDefault()
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return ()=>window.removeEventListener("keydown", onKeyDown)
+  },[])
 
   return <>
     <div className={styles.primary}>
@@ -40,6 +54,7 @@ export default function home() {
         </GameCanvas>
         <Interface></Interface>
         <MaterialPanel />
+        <GestureHud />
       </KeyboardControls>
       
     </div>

@@ -5,3 +5,23 @@
 # React Router
 /.react-router/
 /build/
+
+# 训练/素材与运行日志（不参与前端开发服务器扫描）
+# 手势识别项目只跟踪作业展示文件夹，其余大文件/数据集不进入 Git
+/手势识别项目/*
+!/手势识别项目/作业提交_手势识别对比实验/
+/手势识别项目/作业提交_手势识别对比实验/03_模型文件/
+# 运行必需的模型权重只精确放行以下文件，避免误提交后续训练产生的大文件
+/gesture/models/*
+!/gesture/models/labels.json
+!/gesture/models/hand_detector14.pt
+!/gesture/models/gesture14_mobilenetv2.pth
+!/gesture/models/gesture14_resnet18.pth
+/logs/
+__pycache__/
+*.pyc
+# 大型二进制资源（字体/模型）本地保留，不进入 Git
+/public/fonts/*.ttf
+/public/model/*.glb
+# 手势识别 Python 虚拟环境，不进入 Git
+.venv-gesture/

@@ -49,3 +49,55 @@ export const obstacleMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff
 export const boostMaterial = new THREE.MeshStandardMaterial({ color: '#2fc7b4', metalness: 0, roughness: 0.16, envMapIntensity: 1.8 })
 // 四周墙壁：默认使用黑色刮痕贴图
 export const wallMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0, roughness: 1, envMapIntensity: 1.4 })
+
+// 坑洞、危险警示条、弹跳柱统一使用低多边形机关材质
+export { hazardMaterial, bumperMaterial, pitMaterial } from "../materials/special"
+
+// 危险警示网格薄板参数：严格放在障碍物/地板顶面之上，避免与本体共面或穿插
+export const HAZARD_THICKNESS = 0.02
+export const HAZARD_GAP = 0.003
+// 警示板尺寸相对障碍物接触面的比例（略小于本体一圈）
+export const HAZARD_SCALE = 0.98
+
+// 危险警示条专用几何：按长度方向平铺网格，避免 boxGeometry 非等比缩放把贴图拉碎
+export function createHazardStripGeometry(
+    axis: 'x' | 'z',
+    length: number,
+    width: number,
+    height: number,
+    cellsPerMeter = 3,
+) {
+    const geometry = axis === 'x'
+        ? new THREE.BoxGeometry(length, height, width)
+        : new THREE.BoxGeometry(width, height, length)
+    const uv = geometry.attributes.uv
+    const lengthCells = Math.max(1, Math.round(length * cellsPerMeter))
+    const widthCells = Math.max(1, Math.round(width * cellsPerMeter))
+    const heightCells = Math.max(1, Math.round(height * cellsPerMeter))
+
+    const scaleFace = (face: number, uScale: number, vScale: number) => {
+        for (let i = 0; i < 4; i++) {
+            const index = face * 4 + i
+            uv.setXY(index, uv.getX(index) * uScale, uv.getY(index) * vScale)
+        }
+    }
+
+    if (axis === 'x') {
+        scaleFace(0, widthCells, heightCells)
+        scaleFace(1, widthCells, heightCells)
+        scaleFace(2, lengthCells, widthCells)
+        scaleFace(3, lengthCells, widthCells)
+        scaleFace(4, lengthCells, heightCells)
+        scaleFace(5, lengthCells, heightCells)
+    } else {
+        scaleFace(0, lengthCells, heightCells)
+        scaleFace(1, lengthCells, heightCells)
+        scaleFace(2, widthCells, lengthCells)
+        scaleFace(3, widthCells, lengthCells)
+        scaleFace(4, widthCells, heightCells)
+        scaleFace(5, widthCells, heightCells)
+    }
+    uv.needsUpdate = true
+
+    return geometry
+}

@@ -8,12 +8,16 @@ import { createCrack } from "./effects/crack"
 // const FACTORIES: EffectFactory[] = [createDoF, createBloom, createSobel, createCrack]
 const FACTORIES: EffectFactory[] = [createCrack, createBloom, createSobel, createDoF]
 
-export function buildChain(ctx: EffectContext) {
+export function buildChain(ctx: EffectContext, options?: { dof?: boolean }) {
 
     const effects: ScreenEffect[] = []
     let color = ctx.sceneColor
 
-    for (const factory of FACTORIES) {
+    const factories = options?.dof === false
+        ? FACTORIES.filter((factory) => factory !== createDoF)
+        : FACTORIES
+
+    for (const factory of factories) {
         const effect = factory({ ...ctx, sceneColor: color })
         color = effect.color
         effects.push(effect)

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react"
+import { useEffect, useMemo, useRef } from "react"
 import { useFrame, useThree } from "@react-three/fiber"
 import * as THREE from "three/webgpu"
 import { pass } from "three/tsl"
@@ -7,12 +7,17 @@ import { buildChain } from "./chain"
 import { registerInspector } from "./debug/registerInspector"
 import { createDirector } from "../animation/director"
 import useGame from "../stroe/useGame"
+import { RENDER_PROFILES, useRenderTier } from "../config/renderBudget"
 
 export default function PostFX(){
 
     const gl = useThree((state)=>state.gl)
     const scene = useThree((state)=>state.scene)
     const camera = useThree((state)=>state.camera) as THREE.PerspectiveCamera
+
+    const tier = useRenderTier()
+    const profile = RENDER_PROFILES[tier]
+    const dofEnabled = profile.dof
 
     const { pipeline, scenePass, effects } = useMemo(()=>{
 
@@ -22,20 +27,20 @@ export default function PostFX(){
         const scenePass = pass(scene, camera)
         const viewZ: any = scenePass.getViewZNode()
 
-        // 场景色 → 特效链
+        // 场景色 → 特效链（降级档位跳过 DoF）
         const chain = buildChain({
             scenePass,
             sceneColor: scenePass.getTextureNode('output'),
             viewZ,
             camera,
             gl,
-        })
+        }, { dof: dofEnabled })
 
         pipeline.outputNode = chain.color
 
         return { pipeline, scenePass, effects: chain.effects }
 
-    },[gl, scene, camera])
+    },[gl, scene, camera, dofEnabled])
 
     // 业务事件 → 动画编排
     useEffect(()=>{
@@ -72,8 +77,20 @@ export default function PostFX(){
         registerInspector(gl, effects)
     },[gl, effects])
 
+    // 帧率上限与页面隐藏时跳过绘制：手势开启后为识别/预览让出 GPU
+    const maxFpsRef = useRef(profile.maxFps)
+    maxFpsRef.current = profile.maxFps
+    const lastRenderRef = useRef(0)
+
     // priority > 0 会关闭 R3F 默认渲染：后处理管线接管全部绘制
     useFrame(()=>{
+        if (typeof document !== "undefined" && document.hidden) return
+        const maxFps = maxFpsRef.current
+        if (maxFps > 0) {
+            const now = performance.now()
+            if (now - lastRenderRef.current < 1000 / maxFps - 2) return
+            lastRenderRef.current = now
+        }
         pipeline.render()
     }, 1)
 
