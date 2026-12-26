@@ -14,10 +14,19 @@ import MaterialPanel from './interface/MaterialPanel';
 import MaterialBinder from './materials/MaterialBinder';
 import useGame from './stroe/useGame';
 import GestureHud from './input/GestureHud';
+import GestureGuide from './gesture-mapping/GestureGuide';
+import GestureMappingSettings from './gesture-mapping/GestureMappingSettings';
+import { useGestureMappingStore } from './gesture-mapping/store';
 
 export default function home() {
   const blocksCount = useGame((state)=>state.blocksCount)
   const blocksSeed = useGame((state)=>state.blocksSeed)
+  const hydrateGestureMapping = useGestureMappingStore((state)=>state.hydrate)
+
+  // 初始化读取本机保存的手势映射（幂等；SSR 阶段不访问 localStorage）
+  useEffect(()=>{
+    hydrateGestureMapping()
+  },[hydrateGestureMapping])
 
   // 空格只负责跳跃：阻止聚焦在“重新开始”等按钮上时，浏览器按空格触发按钮点击
   useEffect(()=>{
@@ -55,6 +64,8 @@ export default function home() {
         <Interface></Interface>
         <MaterialPanel />
         <GestureHud />
+        <GestureGuide />
+        <GestureMappingSettings />
       </KeyboardControls>
       
     </div>

@@ -35,6 +35,9 @@ export interface GestureMessage {
     confidence?: number
     raw_label?: string | null
     raw_confidence?: number
+    /** 平滑前的原始 top-1 预测，用于跳跃手势单帧快速触发 */
+    instant_label?: string | null
+    instant_confidence?: number
     swipe?: string | null
     dx?: number
     dy?: number

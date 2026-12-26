@@ -4,8 +4,8 @@ import { ITEM_INFO, type ItemType } from "../block/items/types"
 import { useRef, useEffect, useState } from "react"
 import { addEffect } from "@react-three/fiber"
 import useItemHotkeys from "../input/useItemHotkeys"
-
-const SLOT_GESTURES = ['点赞', 'OK', '摇滚']
+import { GESTURE_CATALOG } from "../gesture-mapping/catalog"
+import { useGestureMappingStore } from "../gesture-mapping/store"
 
 // 灰白低多边形爱心：6 个三角切面，灰色阶由浅到深
 function LowPolyHeart() {
@@ -35,6 +35,11 @@ export default function Interface(){
     const obstaclesCleared = useGame((state)=>state.obstaclesCleared)
     const notice = useGame((state)=>state.notice)
     const noticeSeq = useGame((state)=>state.noticeSeq)
+    const mapping = useGestureMappingStore((state)=>state.mapping)
+    const slotGestures = [mapping.item1, mapping.item2, mapping.item3].map(
+        (label)=>GESTURE_CATALOG[label].shortName,
+    )
+    const restartGestureName = GESTURE_CATALOG[mapping.restart].shortName
 
     // 拾取提示短暂显示 1.8 秒
     const [showNotice, setShowNotice] = useState(false)
@@ -141,12 +146,12 @@ export default function Interface(){
                                 useItem(i)
                             }}
                             disabled={!item || phase !== 'playing'}
-                            title={info ? `${info.name}（按键 ${i + 1} / 手势：${SLOT_GESTURES[i]}）` : '空道具栏'}
+                            title={info ? `${info.name}（按键 ${i + 1} / 手势：${slotGestures[i]}）` : '空道具栏'}
                         >
                             <span className={styles.slotIndex}>{i + 1}</span>
                             <span className={styles.slotDot} style={{ background: info?.color ?? 'transparent' }} />
                             <span className={styles.slotName}>{info?.short ?? '空'}</span>
-                            <span className={styles.slotGesture}>{SLOT_GESTURES[i]}</span>
+                            <span className={styles.slotGesture}>{slotGestures[i]}</span>
                         </button>
                     })}
                 </div>
@@ -178,7 +183,7 @@ export default function Interface(){
         { phase=='ended' && (
             <div className={styles.reset} onClick={restart}>
                 <div>{ endedText }</div>
-                <div className={styles.resetHint}>点击重新开始（或做「拇指向下」手势）</div>
+                <div className={styles.resetHint}>点击重新开始（或做「{restartGestureName}」手势）</div>
             </div>
         ) }
         <button

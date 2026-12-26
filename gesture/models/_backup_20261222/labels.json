@@ -1,0 +1,177 @@
+{
+  "classes": [
+    "vol_0",
+    "vol_10",
+    "vol_20",
+    "vol_30",
+    "vol_40",
+    "vol_50",
+    "vol_60",
+    "vol_70",
+    "vol_80",
+    "vol_90",
+    "start",
+    "pause",
+    "next",
+    "vol_up"
+  ],
+  "class_to_idx": {
+    "vol_0": 0,
+    "vol_10": 1,
+    "vol_20": 2,
+    "vol_30": 3,
+    "vol_40": 4,
+    "vol_50": 5,
+    "vol_60": 6,
+    "vol_70": 7,
+    "vol_80": 8,
+    "vol_90": 9,
+    "start": 10,
+    "pause": 11,
+    "next": 12,
+    "vol_up": 13
+  },
+  "num_classes": 14,
+  "crop_margin": 0.2,
+  "task_map": {
+    "vol_0": {
+      "display_cn": "音量 0（静音）",
+      "group": "digit",
+      "source_digit": 0,
+      "action": {
+        "type": "set_volume",
+        "value": 0,
+        "mute": true
+      }
+    },
+    "vol_10": {
+      "display_cn": "音量 10",
+      "group": "digit",
+      "source_digit": 1,
+      "action": {
+        "type": "set_volume",
+        "value": 10,
+        "mute": false
+      }
+    },
+    "vol_20": {
+      "display_cn": "音量 20",
+      "group": "digit",
+      "source_digit": 2,
+      "action": {
+        "type": "set_volume",
+        "value": 20,
+        "mute": false
+      }
+    },
+    "vol_30": {
+      "display_cn": "音量 30",
+      "group": "digit",
+      "source_digit": 3,
+      "action": {
+        "type": "set_volume",
+        "value": 30,
+        "mute": false
+      }
+    },
+    "vol_40": {
+      "display_cn": "音量 40",
+      "group": "digit",
+      "source_digit": 4,
+      "action": {
+        "type": "set_volume",
+        "value": 40,
+        "mute": false
+      }
+    },
+    "vol_50": {
+      "display_cn": "音量 50",
+      "group": "digit",
+      "source_digit": 5,
+      "action": {
+        "type": "set_volume",
+        "value": 50,
+        "mute": false
+      }
+    },
+    "vol_60": {
+      "display_cn": "音量 60",
+      "group": "digit",
+      "source_digit": 6,
+      "action": {
+        "type": "set_volume",
+        "value": 60,
+        "mute": false
+      }
+    },
+    "vol_70": {
+      "display_cn": "音量 70",
+      "group": "digit",
+      "source_digit": 7,
+      "action": {
+        "type": "set_volume",
+        "value": 70,
+        "mute": false
+      }
+    },
+    "vol_80": {
+      "display_cn": "音量 80",
+      "group": "digit",
+      "source_digit": 8,
+      "action": {
+        "type": "set_volume",
+        "value": 80,
+        "mute": false
+      }
+    },
+    "vol_90": {
+      "display_cn": "音量 90",
+      "group": "digit",
+      "source_digit": 9,
+      "action": {
+        "type": "set_volume",
+        "value": 90,
+        "mute": false
+      }
+    },
+    "start": {
+      "display_cn": "开始",
+      "group": "command",
+      "source": "archive begin",
+      "action": {
+        "type": "play"
+      }
+    },
+    "pause": {
+      "display_cn": "暂停",
+      "group": "command",
+      "source": "archive pause",
+      "action": {
+        "type": "pause"
+      }
+    },
+    "next": {
+      "display_cn": "下一首",
+      "group": "command",
+      "source": "archive switch",
+      "action": {
+        "type": "next"
+      }
+    },
+    "vol_up": {
+      "display_cn": "音量 +10",
+      "group": "command",
+      "source": "archive volume",
+      "action": {
+        "type": "volume_step",
+        "delta": 10
+      }
+    }
+  },
+  "notes": {
+    "volumes": "数字 0-9 对应绝对音量 0/10/.../90（0 为静音）；vol_up 为当前音量 +10（上限 100，由任务三程序维护）",
+    "available_commands": "start=开始/播放；pause=暂停；next=下一首（数据源 switch）；vol_up=音量+10（数据源 volume）",
+    "removed_mirror_classes": "原 16 类中的 prev（上一首）与 vol_down（音量-10）是 next/vol_up 的水平镜像合成数据，非真实采集，实时摄像头下会大量误判；已移除。补采真实数据后可按 README 第 6 节加入训练。"
+  },
+  "updated_at": "2026-12-22 08:38:26"
+}

@@ -21,3 +21,6 @@ protobuf==4.25.8
 mediapipe==0.10.21
 ultralytics==8.4.228
 websockets==15.0.1
+scikit-learn==1.9.1
+scikit-image==0.26.0
+joblib==1.6.0
