@@ -3,14 +3,12 @@ import { RigidBody, CuboidCollider } from "@react-three/rapier"
 import { useMemo, useEffect } from "react"
 import { useGLTF, Float, Text } from "@react-three/drei"
 import { attachTroikaSdfText } from "../shaders/textSdf"
-import { floorGeometry, floorMaterial1, floorMaterial2, wallMaterial, obstacleMaterial } from "./assets"
+import { floorGeometry, floorMaterial1, floorMaterial2, wallMaterial } from "./assets"
 import { isHazardBlock, pickBlock } from "./blocks"
 import ItemPickup from "./items/ItemPickup"
+import { sampleItemSpawnPosition } from "./items/spawn"
 import { ITEM_TYPES, type ItemType } from "./items/types"
 import useGame from "../stroe/useGame"
-import { useScratchOn } from "./materials/scratch"
-import { useWhiteScratchOn } from "./materials/whiteScratch"
-import { useGrayRockTileOn } from "./materials/grayRockTile"
 
 function BlockStart({ position = [0, 0, 0] }: { position?: THREE.Vector3Tuple }){
     return <group position={ position }>
@@ -129,9 +127,6 @@ function createTiledBox(width: number, height: number, depth: number, tileSize: 
 }
 
 function Bounds({length=1}){
-    // 给共享的墙壁材质挂上黑色刮痕贴图
-    useScratchOn(wallMaterial)
-
     const wallWidth = 0.3
     const wallHeight = 1.5
     const tileSize = 1.5
@@ -192,11 +187,6 @@ function Bounds({length=1}){
 }
 
 export default function Cell({ count = 8 , seed=0 }){
-    // 给共享的障碍物材质挂上灰色岩石砖块贴图，地板分别挂上白色/黑色刮痕贴图
-    useGrayRockTileOn(obstacleMaterial)
-    useWhiteScratchOn(floorMaterial1)
-    useScratchOn(floorMaterial2)
-
     const obstaclesCleared = useGame((state)=>state.obstaclesCleared)
 
     const blocks = useMemo(()=>{
@@ -212,16 +202,16 @@ export default function Cell({ count = 8 , seed=0 }){
         return blocks
     },[count,seed])
 
-    // 在非坑洞/断桥地块上随机刷新道具，重开（seed 变化）时重新生成
+    // 按障碍物禁区采样安全点后刷新道具；未知障碍物默认不生成，避免穿模
     const items = useMemo(()=>{
         const spawned: { type: ItemType; position: [number, number, number] }[] = []
         blocks.forEach((Block, index)=>{
-            if (isHazardBlock(Block)) return
             if (Math.random() > 0.4) return
+            const spot = sampleItemSpawnPosition(Block)
+            if (!spot) return
             const type = ITEM_TYPES[Math.floor(Math.random() * ITEM_TYPES.length)]
-            const x = (Math.random() - 0.5) * 2.6
-            const z = (index + 1) * 4 + (Math.random() - 0.5) * 1.6
-            spawned.push({ type, position: [x, 0.5, z] })
+            const [localX, localZ] = spot
+            spawned.push({ type, position: [localX, 0.5, (index + 1) * 4 + localZ] })
         })
         return spawned
     },[blocks,seed])

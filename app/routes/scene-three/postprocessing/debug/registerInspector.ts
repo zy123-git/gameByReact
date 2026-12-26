@@ -139,4 +139,9 @@ export function registerInspector(gl: any, effects: ScreenEffect[]) {
 
     }
 
+    // Inspector.createParameters 会调用 Tab.show() 自动展开内置迷你面板，
+    // 注册完成后收起，确保参数调节面板默认关闭；点击右上角内置参数按钮可再次打开
+    const profiler = (inspector as unknown as { profiler?: { hide?: () => void } }).profiler
+    profiler?.hide?.()
+
 }

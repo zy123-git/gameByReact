@@ -9,16 +9,30 @@ export const MAX_ITEMS = 3
 export const INVINCIBLE_MS = 3000
 export const SPEED_MS = 5000
 export const DAMAGE_COOLDOWN_MS = 600
+export const IMPACT_DEBOUNCE_MS = 250
+
+export type DamageCause = 'obstacle' | 'fall' | 'trap' | 'projectile' | 'other'
+export type ImpactKind = 'obstacle' | 'wall' | 'ground'
+
+export type ImpactOptions = {
+    kind: ImpactKind
+    damage?: { amount: number; cause: DamageCause }
+}
 
 export type GameState = {
     blocksCount: number,
     blocksSeed: number,
     startTime: number,
     endTime: number,
-    // 受击事件计数；动画层通过订阅它的变化来播放演出
+    // 重击演出事件计数；PostFX 订阅它播放碎屏，不承担游戏规则
     hitSeq: number,
-    // 上次受击时间，用于节流
-    lastHitAt: number,
+    // 扣血事件计数与来源；供 HUD/受击反馈订阅，不触发碎屏
+    damageSeq: number,
+    lastDamageCause: DamageCause | null,
+    // 重击演出防抖时间（250ms）
+    lastImpactAt: number,
+    // 扣血冷却时间（600ms），与演出防抖互不影响
+    lastDamageAt: number,
     // 小球当前速度（单位/秒），供界面实时显示
     speed: number,
     phase: 'ready' | 'playing' | 'ended'
@@ -38,21 +52,26 @@ export type GameState = {
     start: () => void
     restart: () => void
     end: (reason?: 'fall' | 'finish') => void
-    hit: () => void
-    damage: () => void
+    // 逻辑层统一的重击入口：发出碎屏演出事件，并按需调用 applyDamage 结算扣血
+    resolveImpact: (options: ImpactOptions) => void
+    // 通用扣血入口：多种伤害来源复用，不触发碎屏
+    applyDamage: (amount: number, cause: DamageCause) => boolean
     fallFail: () => void
     collectItem: (type: ItemType) => boolean
     useItem: (slot: number) => boolean
 }
 
-export default create(subscribeWithSelector<GameState>((set) => {
+export default create(subscribeWithSelector<GameState>((set, get) => {
     return {
         blocksCount: 20,
         blocksSeed: 0,
         startTime: 0,
         endTime: 0,
         hitSeq: 0,
-        lastHitAt: 0,
+        damageSeq: 0,
+        lastDamageCause: null,
+        lastImpactAt: 0,
+        lastDamageAt: 0,
         speed: 0,
         phase: 'ready',
         endReason: null,
@@ -84,7 +103,9 @@ export default create(subscribeWithSelector<GameState>((set) => {
                     invincibleUntil: 0,
                     speedUntil: 0,
                     obstaclesCleared: false,
-                    lastHitAt: 0,
+                    lastImpactAt: 0,
+                    lastDamageAt: 0,
+                    lastDamageCause: null,
                     notice: '',
                     noticeSeq: 0,
                 }
@@ -98,39 +119,51 @@ export default create(subscribeWithSelector<GameState>((set) => {
                 return {}
             })
         },
-        hit: () => {
+        resolveImpact: ({ damage }) => {
+            const now = Date.now()
+            // 先发出重击演出事件，再结算伤害：致命撞击也能正常播放碎屏
             set((state)=>{
-                // 只在游戏进行中触发；250ms 内的连续碰撞合并为一次，避免弹跳刷屏
                 if(state.phase != 'playing') return {}
-
-                const now = Date.now()
-                if(now - state.lastHitAt < 250) return {}
-
-                return { hitSeq: state.hitSeq + 1, lastHitAt: now }
+                if(now - state.lastImpactAt < IMPACT_DEBOUNCE_MS) return {}
+                return { hitSeq: state.hitSeq + 1, lastImpactAt: now }
             })
+            if(damage) get().applyDamage(damage.amount, damage.cause)
         },
-        // 撞到障碍物：无敌期间免疫，冷却 600ms 后扣 10 滴血，归零则失败
-        damage: () => {
+        applyDamage: (amount, cause) => {
+            let applied = false
             set((state)=>{
                 if(state.phase != 'playing') return {}
+                if(amount <= 0) return {}
                 const now = Date.now()
                 if(now < state.invincibleUntil) return {}
-                if(now - state.lastHitAt < DAMAGE_COOLDOWN_MS) return {}
+                if(now - state.lastDamageAt < DAMAGE_COOLDOWN_MS) return {}
 
-                const health = Math.max(0, state.health - DAMAGE_AMOUNT)
+                const health = Math.max(0, state.health - amount)
+                applied = true
                 return {
                     health,
-                    hitSeq: state.hitSeq + 1,
-                    lastHitAt: now,
+                    damageSeq: state.damageSeq + 1,
+                    lastDamageCause: cause,
+                    lastDamageAt: now,
                     ...(health === 0 ? { phase: 'ended' as const, endTime: now, endReason: 'health' as const } : {}),
                 }
             })
+            return applied
         },
-        // 掉入坑洞：血量直接归零并失败
+        // 掉入坑洞：血量直接归零并失败，属于另一种扣血形式，不触发碎屏
         fallFail: () => {
             set((state)=>{
                 if(state.phase != 'playing') return {}
-                return { health: 0, phase: 'ended', endTime: Date.now(), endReason: 'fall' }
+                const now = Date.now()
+                return {
+                    health: 0,
+                    damageSeq: state.damageSeq + 1,
+                    lastDamageCause: 'fall',
+                    lastDamageAt: now,
+                    phase: 'ended',
+                    endTime: now,
+                    endReason: 'fall',
+                }
             })
         },
         collectItem: (type) => {

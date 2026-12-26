@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useKeyboardControls } from "@react-three/drei";
 import { useRef, useEffect, useState, use } from "react";
 import * as THREE from "three"
-import useGame from "../stroe/useGame";
+import useGame, { DAMAGE_AMOUNT } from "../stroe/useGame";
 import Ball from "./ball";
 import BallGlow from "./ballGlow";
 import { sampleZones } from "../block/buffs/runtime"
@@ -20,6 +20,15 @@ const MOVE_ACCELERATION = 4.2       // m/s²（较原先 5.5 下调约 24%，配
 const MOVE_TORQUE_PER_SECOND = 0.08 // 每秒角冲量，按物理步长缩放
 // 起跳锁：成功起跳后短时间内忽略新的跳跃请求，避免连续冲量叠加导致跳得过高
 const JUMP_LOCK_MS = 250
+// 弹跳柱主动弹开参数：速度越高触发越强，避免所有速度都变成同样弹跳
+const BUMPER_MIN_SPEED = 2.0        // 低于此速度只保留被动弹性
+const BUMPER_KICK_FACTOR = 0.35     // 按入射法向速度的比例追加弹开速度
+const BUMPER_MAX_KICK = 2.4         // 单次主动加速上限（m/s）
+const BUMPER_MAX_SPEED = 11.0       // 连环碰撞时的水平速度上限（m/s）
+const BUMPER_COOLDOWN_MS = 150      // 同一根柱子的重复触发冷却
+const BUMPER_FORWARD_BIAS = 0.15    // 主动踢出时轻微向出口 +z 引导
+const BUMPER_CHAIN_WINDOW_MS = 1500 // 连击保护时间窗口
+const BUMPER_MAX_CHAIN_HITS = 10    // 窗口内主动弹开次数上限，超过后仅保留被动弹性
 
 // 碰撞回调复用的临时向量，避免每帧分配
 const _normal = new THREE.Vector3()
@@ -40,8 +49,7 @@ export default function Player(){
     const end = useGame((state)=>state.end)
     const restart = useGame((state)=>state.restart)
     const blocksCount = useGame((state)=>state.blocksCount)
-    const hit = useGame((state)=>state.hit)
-    const damage = useGame((state)=>state.damage)
+    const resolveImpact = useGame((state)=>state.resolveImpact)
     const fallFail = useGame((state)=>state.fallFail)
     const shieldRef = useRef<THREE.Mesh>(null)
 
@@ -68,6 +76,11 @@ export default function Player(){
 
     // 碰撞前速度缓存：事件在物理解算之后派发，此时 linvel 已被撞击改变
     const velocity = useRef(new THREE.Vector3())
+    // 每根弹跳柱独立的触发冷却，key 为柱子 RigidBody handle
+    const bumperCooldowns = useRef(new Map<number, number>())
+    // 连击保护：短时间内触发次数过多时停止主动注入能量
+    const bumperChainHits = useRef(0)
+    const bumperLastHitAt = useRef(-Infinity)
 
     useBeforePhysicsStep((world)=>{
         const rigidBody = body.current
@@ -141,13 +154,74 @@ export default function Player(){
         }
     })
 
-    // 地面、墙壁、障碍物都参与判定：速度达到门槛，且相对速度与表面法线夹角 > 170° 才触发裂缝演出
-    const collisionEnter = ({ manifold, other }: CollisionEnterPayload)=>{
-        // 撞到障碍物扣 10 滴血（无敌期间由 store 内部免疫，并自带受伤冷却）
-        if ((other.rigidBody?.userData as { kind?: string } | undefined)?.kind === 'obstacle') {
-            damage()
-        }
+    // 弹跳柱命中处理：被动弹性由 Rapier 提供，这里按入射速度追加主动弹开冲量
+    const handleBumperImpact = (bumperBody: RapierRigidBody | null | undefined) => {
+        const rigidBody = body.current
+        if (!rigidBody || !bumperBody) return
 
+        const ballPos = rigidBody.translation()
+        const bumperPos = bumperBody.translation()
+        const dx = ballPos.x - bumperPos.x
+        const dz = ballPos.z - bumperPos.z
+        const distanceSq = dx * dx + dz * dz
+        if (distanceSq < 1e-8) return
+
+        const invDistance = 1 / Math.sqrt(distanceSq)
+        const nx = dx * invDistance
+        const nz = dz * invDistance
+
+        // 碰撞事件在物理解算之后派发，入射速度使用物理步开始前缓存的速度
+        const incoming = Math.max(0, -(velocity.current.x * nx + velocity.current.z * nz))
+        if (incoming < BUMPER_MIN_SPEED) return
+
+        const now = performance.now()
+        const lastHit = bumperCooldowns.current.get(bumperBody.handle) ?? -Infinity
+        if (now - lastHit < BUMPER_COOLDOWN_MS) return
+        bumperCooldowns.current.set(bumperBody.handle, now)
+
+        // 连击保护：短时间内触发次数超过上限后只保留被动弹性
+        if (now - bumperLastHitAt.current > BUMPER_CHAIN_WINDOW_MS) {
+            bumperChainHits.current = 0
+        }
+        bumperLastHitAt.current = now
+        bumperChainHits.current += 1
+        if (bumperChainHits.current > BUMPER_MAX_CHAIN_HITS) return
+
+        // 主动踢出方向：沿柱心指向球心，并轻微向 +z 出口引导，避免原路弹回锁死
+        let dirX = nx
+        let dirZ = nz
+        if (dirZ < BUMPER_FORWARD_BIAS) dirZ = BUMPER_FORWARD_BIAS
+        const dirLength = Math.hypot(dirX, dirZ)
+
+        const kick = Math.min(BUMPER_MAX_KICK, incoming * BUMPER_KICK_FACTOR)
+        const mass = rigidBody.mass()
+        rigidBody.applyImpulse({
+            x: (dirX / dirLength) * kick * mass,
+            y: 0,
+            z: (dirZ / dirLength) * kick * mass,
+        }, true)
+
+        // 限制连环碰撞时的水平速度，避免叠加过快导致穿模或失控
+        const linvel = rigidBody.linvel()
+        const horizontalSpeed = Math.hypot(linvel.x, linvel.z)
+        if (horizontalSpeed > BUMPER_MAX_SPEED) {
+            const speedScale = BUMPER_MAX_SPEED / horizontalSpeed
+            rigidBody.setLinvel({
+                x: linvel.x * speedScale,
+                y: linvel.y,
+                z: linvel.z * speedScale,
+            }, true)
+        }
+    }
+
+    // 地面、墙壁、障碍物都参与判定：速度达到门槛，且相对速度与表面法线夹角 > 170° 才触发裂缝演出和扣血
+    const collisionEnter = ({ manifold, other }: CollisionEnterPayload)=>{
+        const obstacleData = other.rigidBody?.userData as { kind?: string; obstacleType?: string } | undefined
+        // 弹跳柱只负责弹开，不扣血，也不触发碎屏演出
+        if (obstacleData?.obstacleType === 'bumper') {
+            handleBumperImpact(other.rigidBody)
+            return
+        }
         if (velocity.current.length() < IMPACT_SPEED_THRESHOLD) return
         if (manifold.numSolverContacts() === 0) return
 
@@ -178,12 +252,21 @@ export default function Player(){
         // 夹角 > 170° ⇔ cos < cos(170°)
         if (_relative.dot(_normal) / relativeSpeed > HEAD_ON_COS) return
 
-        hit()
+        // 通过速度和角度门槛后交给逻辑层统一处理：
+        // 重击事件触发碎屏演出，障碍物碰撞额外附带一次扣血结算
+        const isObstacle = obstacleData?.kind === 'obstacle'
+        resolveImpact({
+            kind: isObstacle ? 'obstacle' : _normal.y > 0.5 ? 'ground' : 'wall',
+            damage: isObstacle ? { amount: DAMAGE_AMOUNT, cause: 'obstacle' } : undefined,
+        })
     }
 
     const reset = ()=>{
         resetControl()
         lastJumpAt.current = 0
+        bumperCooldowns.current.clear()
+        bumperChainHits.current = 0
+        bumperLastHitAt.current = -Infinity
         body.current?.setGravityScale(1, true)
         body.current?.setTranslation({x:0,y:0,z:0},true)
         body.current?.setLinvel({x:0,y:0,z:0},true)
@@ -274,6 +357,7 @@ export default function Player(){
         <RigidBody
             ref={body}
             colliders={false}
+            ccd
             position={[0,1,0]}
             restitution={0.2}
             friction={0.35}

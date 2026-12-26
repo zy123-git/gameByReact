@@ -1,0 +1,26 @@
+# 手势识别服务依赖（版本与本机验证通过的环境一致，跨机器请严格按此安装）
+# 建议 Python 3.10 ~ 3.11；numpy 1.26.x 与 opencv / mediapipe / torch 2.4 兼容性最好。
+#
+# 无 NVIDIA 显卡（CPU 推理，下载较小）：
+#   pip install torch==2.4.1 torchvision==0.19.1 --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r gesture/requirements.txt
+#
+# 有 NVIDIA 显卡（CUDA 12.4，推理快约 3 倍，需驱动支持 CUDA 12.4+）：
+#   pip install torch==2.4.1 torchvision==0.19.1 --index-url https://download.pytorch.org/whl/cu124
+#   pip install -r gesture/requirements.txt
+#
+# websockets 必须 >= 13（bridge_server.py 使用 websockets.asyncio.server）
+
+torch==2.4.1
+torchvision==0.19.1
+numpy==1.26.4
+opencv-python==4.11.0.86
+pillow==11.3.0
+scipy==1.13.1
+protobuf==4.25.8
+mediapipe==0.10.21
+ultralytics==8.4.228
+websockets==15.0.1
+scikit-learn==1.9.1
+scikit-image==0.26.0
+joblib==1.6.0

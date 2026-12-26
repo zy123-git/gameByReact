@@ -5,6 +5,15 @@ import * as THREE from "three"
 import useGame from "../../stroe/useGame"
 import { checkItemPickups, registerItem } from "./runtime"
 import type { ItemType } from "./types"
+import {
+    clearGemMaterial,
+    invincibleGemMaterial,
+    lifeGemMaterial,
+    propBronzeMaterial,
+    propIronMaterial,
+    propStoneMaterial,
+    speedGemMaterial,
+} from "../../materials/special"
 
 // 四种道具各自拥有不同外观与配色，便于在赛道上一眼区分
 const COLORS: Record<ItemType, { main: string; glow: string }> = {
@@ -14,78 +23,141 @@ const COLORS: Record<ItemType, { main: string; glow: string }> = {
     life: { main: '#fb7185', glow: '#e11d48' },       // 红色爱心
 }
 
-function ItemShape({ type }: { type: ItemType }) {
-    const { main, glow } = COLORS[type]
-    const material = (
-        <meshStandardMaterial
-            color={main}
-            emissive={glow}
-            emissiveIntensity={1.2}
-            metalness={0.25}
-            roughness={0.2}
-        />
-    )
+// 共享几何体：低边数、带切面，避免每个道具实例重复创建
+const invincibleCoreGeometry = new THREE.OctahedronGeometry(0.23, 0)
+const invincibleRingGeometry = new THREE.TorusGeometry(0.33, 0.055, 6, 8)
+const speedBaseGeometry = new THREE.CylinderGeometry(0.14, 0.21, 0.1, 8)
+const clearCoreGeometry = new THREE.BoxGeometry(0.3, 0.3, 0.3)
+const clearShardGeometry = new THREE.TetrahedronGeometry(0.14, 0)
 
+const heartShape = new THREE.Shape()
+heartShape.moveTo(0, -0.23)
+heartShape.bezierCurveTo(-0.06, -0.17, -0.28, -0.03, -0.28, 0.1)
+heartShape.bezierCurveTo(-0.28, 0.23, -0.1, 0.27, 0, 0.15)
+heartShape.bezierCurveTo(0.1, 0.27, 0.28, 0.23, 0.28, 0.1)
+heartShape.bezierCurveTo(0.28, -0.03, 0.06, -0.17, 0, -0.23)
+const heartGeometry = new THREE.ExtrudeGeometry(heartShape, {
+    depth: 0.14,
+    bevelEnabled: true,
+    bevelThickness: 0.035,
+    bevelSize: 0.03,
+    bevelSegments: 1,
+    curveSegments: 4,
+})
+heartGeometry.translate(0, 0, -0.07)
+
+const boltShape = new THREE.Shape()
+boltShape.moveTo(0.1, 0.32)
+boltShape.lineTo(-0.2, 0.0)
+boltShape.lineTo(-0.03, 0.0)
+boltShape.lineTo(-0.12, -0.32)
+boltShape.lineTo(0.2, 0.02)
+boltShape.lineTo(0.03, 0.02)
+boltShape.closePath()
+const boltGeometry = new THREE.ExtrudeGeometry(boltShape, {
+    depth: 0.1,
+    bevelEnabled: true,
+    bevelThickness: 0.025,
+    bevelSize: 0.025,
+    bevelSegments: 1,
+    curveSegments: 1,
+})
+boltGeometry.translate(0, 0, -0.05)
+
+const CLEAR_SHARDS: {
+    position: [number, number, number]
+    rotation: [number, number, number]
+    scale: number
+}[] = [
+    { position: [0.27, 0.16, 0.02], rotation: [0.3, 0.4, 0.2], scale: 1.05 },
+    { position: [-0.26, 0.14, 0.06], rotation: [0.2, 1.1, -0.3], scale: 0.9 },
+    { position: [0.15, -0.22, 0.12], rotation: [0.8, 0.2, 0.5], scale: 0.8 },
+    { position: [-0.18, -0.19, -0.1], rotation: [0.5, 0.9, -0.4], scale: 0.95 },
+]
+
+function ItemShape({ type }: { type: ItemType }) {
     if (type === 'invincible') {
-        // 金色八面体核心 + 旋转护盾环
+        // 金色菱形护符核心 + 旧青铜低模护盾环
         return <group>
-            <mesh castShadow>
-                <octahedronGeometry args={[0.26, 0]} />
-                {material}
-            </mesh>
-            <mesh rotation={[Math.PI / 2, 0, 0]}>
-                <torusGeometry args={[0.38, 0.04, 10, 28]} />
-                {material}
-            </mesh>
+            <mesh
+                geometry={invincibleCoreGeometry}
+                material={invincibleGemMaterial}
+                castShadow
+                receiveShadow
+            />
+            <mesh
+                geometry={invincibleRingGeometry}
+                material={propBronzeMaterial}
+                rotation={[Math.PI / 2, 0, 0]}
+                castShadow
+                receiveShadow
+            />
         </group>
     }
 
     if (type === 'speed') {
-        // 朝前加速的双锥箭头
-        return <group rotation={[Math.PI / 2, 0, 0]}>
-            <mesh position={[0, 0.12, 0]} castShadow>
-                <coneGeometry args={[0.24, 0.42, 6]} />
-                {material}
-            </mesh>
-            <mesh position={[0, -0.2, 0]} castShadow>
-                <coneGeometry args={[0.18, 0.26, 6]} />
-                {material}
-            </mesh>
+        // 青色闪电晶体 + 旧铁低模托座
+        return <group>
+            <mesh
+                geometry={speedBaseGeometry}
+                material={propIronMaterial}
+                position={[0, -0.28, 0]}
+                castShadow
+                receiveShadow
+            />
+            <mesh
+                geometry={boltGeometry}
+                material={speedGemMaterial}
+                position={[0, 0.02, 0]}
+                scale={[0.85, 0.85, 0.85]}
+                castShadow
+                receiveShadow
+            />
         </group>
     }
 
     if (type === 'clear') {
-        // 紫红十二面体 + 交叉双环（冲击波）
+        // 深色石质方块 + 四散紫红晶簇：表现“击碎障碍”
         return <group>
-            <mesh castShadow>
-                <dodecahedronGeometry args={[0.25, 0]} />
-                {material}
-            </mesh>
-            <mesh rotation={[0.5, 0.4, 0]}>
-                <torusGeometry args={[0.37, 0.03, 8, 24]} />
-                {material}
-            </mesh>
-            <mesh rotation={[-0.6, 0.9, 0]}>
-                <torusGeometry args={[0.37, 0.03, 8, 24]} />
-                {material}
-            </mesh>
+            <mesh
+                geometry={clearCoreGeometry}
+                material={propStoneMaterial}
+                rotation={[0.2, 0.35, -0.15]}
+                castShadow
+                receiveShadow
+            />
+            {CLEAR_SHARDS.map((shard, index) => (
+                <mesh
+                    key={index}
+                    geometry={clearShardGeometry}
+                    material={clearGemMaterial}
+                    position={shard.position}
+                    rotation={shard.rotation}
+                    scale={shard.scale}
+                    castShadow
+                    receiveShadow
+                />
+            ))}
         </group>
     }
 
-    // 红色爱心：两颗上球 + 倒锥
+    // 回血：旧青铜边框 + 低多边形红色晶体爱心
     return <group>
-        <mesh position={[-0.12, 0.1, 0]} castShadow>
-            <sphereGeometry args={[0.15, 16, 12]} />
-            {material}
-        </mesh>
-        <mesh position={[0.12, 0.1, 0]} castShadow>
-            <sphereGeometry args={[0.15, 16, 12]} />
-            {material}
-        </mesh>
-        <mesh position={[0, -0.05, 0]} rotation={[0, 0, Math.PI]} castShadow>
-            <coneGeometry args={[0.27, 0.36, 16]} />
-            {material}
-        </mesh>
+        <mesh
+            geometry={heartGeometry}
+            material={propBronzeMaterial}
+            scale={[1.04, 1.04, 0.72]}
+            castShadow
+            receiveShadow
+        />
+        <mesh
+            geometry={heartGeometry}
+            material={lifeGemMaterial}
+            scale={[0.84, 0.84, 1]}
+            position={[0, 0, 0.02]}
+            castShadow
+            receiveShadow
+        />
     </group>
 }
 
@@ -127,7 +199,7 @@ export default function ItemPickup({ type, position }: { type: ItemType; positio
             <meshBasicMaterial
                 color={COLORS[type].main}
                 transparent
-                opacity={0.7}
+                opacity={0.55}
                 side={THREE.DoubleSide}
                 depthWrite={false}
                 polygonOffset

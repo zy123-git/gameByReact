@@ -63,7 +63,7 @@
     overflow: hidden; background: #05080f; border: 1px solid var(--border);
     display: flex; align-items: center; justify-content: center;
   }
-  #preview { width: 100%; height: 100%; object-fit: contain; display: none; }
+  #preview { width: 100%; height: 100%; display: none; }
   #previewPlaceholder { color: #5f718c; font-size: 13px; text-align: center; line-height: 1.7; }
   .result-row { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; gap: 12px; }
   .gesture-name { font-size: 22px; font-weight: 700; color: var(--accent); }
@@ -72,7 +72,7 @@
   .conf strong { font-size: 18px; }
   .bar { height: 7px; border-radius: 4px; background: #22304a; overflow: hidden; margin-top: 6px; }
   .bar > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width 0.1s linear; }
-  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
   .stat { background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
   .stat .k { font-size: 11px; color: var(--muted); }
   .stat .v { font-size: 14px; font-weight: 600; margin-top: 2px; }
@@ -104,14 +104,102 @@
   .check-row input { accent-color: var(--accent); width: 16px; height: 16px; }
   .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .hint { color: var(--muted); font-size: 12px; line-height: 1.7; margin-top: 8px; }
-  .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; margin-top: 8px; }
+  .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 6px; margin-top: 8px; }
   .legend-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; min-height: 52px; text-align: left; cursor: pointer;
     border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px;
-    background: var(--panel2); font-size: 11px; color: var(--muted);
+    background: var(--panel2); font-family: inherit; font-size: 11px; color: var(--muted);
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
   }
-  .legend-item b { display: block; color: var(--text); font-size: 12px; font-weight: 600; }
+  .legend-item:hover { border-color: rgba(94, 234, 212, 0.55); background: #1b2941; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); }
+  .legend-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .legend-text { min-width: 0; flex: 1; }
+  .legend-item b { display: block; color: var(--text); font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .legend-item .legend-en { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; font-size: 10px; opacity: 0.85; }
+  .legend-item .legend-thumb {
+    width: 40px; height: 40px; flex: 0 0 auto; border-radius: 7px; object-fit: cover;
+    background: #0f182a; border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: transform 0.16s ease, border-color 0.16s ease;
+  }
+  .legend-item:hover .legend-thumb, .legend-item:focus-visible .legend-thumb { transform: scale(1.06); border-color: rgba(94, 234, 212, 0.45); }
+  .legend-thumb.placeholder {
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; color: var(--muted);
+  }
   .legend-item.active { border-color: var(--accent); background: rgba(94, 234, 212, 0.12); }
   .legend-item.active b { color: var(--accent); }
+  .section-hint { color: var(--muted); font-size: 12px; line-height: 1.6; margin: -2px 0 6px; }
+  .section-hint b { color: var(--accent); font-weight: 600; }
+  .legend-tools { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--muted); font-size: 12px; }
+
+  /* 手势典型示例灯箱 */
+  .modal[hidden] { display: none; }
+  .modal {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .modal-backdrop {
+    position: absolute; inset: 0; background: rgba(4, 8, 16, 0.74);
+    backdrop-filter: blur(4px); animation: modalFade 0.16s ease both;
+  }
+  .modal-card {
+    position: relative; display: flex; gap: 20px; align-items: stretch;
+    width: min(760px, 100%); max-height: calc(100vh - 48px); overflow: auto;
+    padding: 20px; border-radius: 16px; border: 1px solid #2c3e5d;
+    background: linear-gradient(160deg, #18243b 0%, #111a2c 100%);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    animation: modalPop 0.18s ease both;
+  }
+  @keyframes modalFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes modalPop { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
+  .modal-close {
+    position: absolute; top: 12px; right: 12px; z-index: 2;
+    width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); background: rgba(15, 24, 42, 0.9);
+    color: var(--text); font-size: 16px; line-height: 1;
+  }
+  .modal-close:hover { border-color: var(--accent); color: var(--accent); }
+  .modal-media {
+    position: relative; flex: 0 0 300px; width: 300px; align-self: flex-start;
+    border-radius: 12px; overflow: hidden; background: #0b1322; border: 1px solid var(--border);
+    aspect-ratio: 1 / 1;
+  }
+  #modalImg { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .modal-conf {
+    position: absolute; right: 10px; bottom: 10px;
+    padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    color: #06231c; background: linear-gradient(135deg, #5eead4, #34d399);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  }
+  .modal-nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(9, 15, 27, 0.72);
+    color: var(--text); font-size: 20px; line-height: 1; padding: 0 0 2px;
+  }
+  .modal-nav:hover { border-color: var(--accent); color: var(--accent); background: rgba(9, 15, 27, 0.92); }
+  .modal-nav.prev { left: 8px; }
+  .modal-nav.next { right: 8px; }
+  .modal-info { flex: 1; min-width: 0; padding: 4px 2px 0; }
+  .modal-kicker { font-size: 11px; letter-spacing: 0.6px; color: var(--muted); text-transform: uppercase; }
+  .modal-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 4px 0 2px; }
+  #modalTitle { margin: 0; font-size: 24px; font-weight: 700; }
+  #modalEn { font-family: ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 500; color: var(--accent); margin-left: 6px; }
+  .modal-live {
+    padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    color: #06231c; background: var(--accent2);
+  }
+  .modal-facts { margin: 14px 0 0; display: grid; gap: 10px; }
+  .modal-fact { display: grid; grid-template-columns: 74px 1fr; gap: 10px; font-size: 13px; line-height: 1.65; }
+  .modal-fact dt { color: var(--muted); }
+  .modal-fact dd { margin: 0; color: var(--text); }
+  .modal-fact dd.mono { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: #9fb3d1; word-break: break-all; }
+  .modal-tip { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--border); color: var(--muted); font-size: 12px; line-height: 1.7; }
+  @media (max-width: 680px) {
+    .modal-card { flex-direction: column; gap: 14px; padding: 16px; }
+    .modal-media { width: 100%; flex-basis: auto; max-width: 320px; margin: 0 auto; }
+  }
   .error-box {
     display: none; margin-top: 10px; padding: 8px 10px; border-radius: 8px;
     background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.35);
@@ -133,7 +221,7 @@
   <section class="card">
     <h2>摄像头预览（已镜像，自拍视角）</h2>
     <div class="preview-wrap">
-      <img id="preview" alt="摄像头预览" />
+      <canvas id="preview" width="320" height="240"></canvas>
       <div id="previewPlaceholder">等待手势服务画面…<br />请确认已通过 start.bat 启动</div>
     </div>
 
@@ -150,7 +238,8 @@
     </div>
 
     <div class="stats-grid">
-      <div class="stat"><div class="k">推送帧率</div><div class="v" id="statFps">—</div></div>
+      <div class="stat"><div class="k" title="每秒收到的状态消息数">推理帧率</div><div class="v" id="statFps">—</div></div>
+      <div class="stat"><div class="k" title="每秒成功解码并绘制到画面的预览帧数">预览帧率</div><div class="v" id="statPreviewFps">—</div></div>
       <div class="stat"><div class="k">识别耗时</div><div class="v" id="statLatency">—</div></div>
       <div class="stat"><div class="k">检测到手</div><div class="v" id="statHand">否</div></div>
       <div class="stat"><div class="k">挥手规则</div><div class="v" id="statSwipe">已关闭</div></div>
@@ -161,7 +250,7 @@
       <div class="pad-info">
         手部位置（相对画面中心）：<br />
         X <b id="dxVal">0.00</b>（右为正） · Y <b id="dyVal">0.00</b>（上为正）<br />
-        游戏中：张掌后手掌进入四边 3/7 区域移动，握拳跳跃，start 开始游戏
+        游戏中：手势动作按页面当前手势映射执行（默认握拳移动、张掌跳跃、start 开始游戏）
       </div>
     </div>
 
@@ -172,8 +261,9 @@
     <h2>识别参数</h2>
 
     <div class="control">
-      <label for="modelSelect">分类模型 <span class="val" id="modelHint"></span></label>
+      <label for="modelSelect">分类模型（面板演示） <span class="val" id="modelHint"></span></label>
       <select id="modelSelect"></select>
+      <div class="hint">模型切换只改变<b>本面板</b>的演示结果以方便对比；游戏识别固定使用最优的 MobileNetV2（18 类测试准确率 98.48%），不受这里切换影响。SVM 置信度为决策函数经 Softmax 归一化，随机森林为投票概率；随机森林演示结果约每 4 帧更新一次。</div>
     </div>
 
     <div class="control">
@@ -198,13 +288,41 @@
       <button id="resetBtn" class="btn" type="button">恢复默认参数</button>
       <button id="reconnectBtn" class="btn" type="button">重新连接服务</button>
     </div>
-    <div class="hint">此页面独立运行，不加载 3D 游戏，因此预览更流畅；这里的模型/阈值修改会实时同步给游戏。</div>
+    <div class="hint">此页面独立运行，不加载 3D 游戏，因此预览更流畅；模型选择仅用于本面板演示对比，置信度阈值与手部检测阈值会同步给游戏（游戏模型固定为 MobileNetV2）。</div>
 
     <h2 style="margin-top:16px">可识别手势（18 类）</h2>
+    <div class="section-hint">点击任意手势卡片可查看<b>典型示例图</b>与手型说明（支持 ← / → 切换、Esc 关闭）；示例取该类别预测正确、清晰可辨的高置信度样本。</div>
     <div id="legend" class="legend"></div>
-    <div class="footer-note">游戏中：张掌（palm）后手掌进入画面四边 3/7 区域控制移动（上/下/左/右及组合方向，中心不动）；握拳（pause）跳跃，持续握拳等效按住空格；开始（start）等效点击「点击开始」。</div>
+    <div class="footer-note">游戏内动作按页面当前手势映射执行（默认：握拳 pause 移动——拳头进入画面四边 3/7 区域，中心不动；张掌 palm 跳跃——持续保持等效按住空格；start 开始游戏）。可在游戏内「手势映射设置」自定义，独立面板选中的演示模型不会改变游戏识别结果。</div>
   </section>
 </main>
+
+<div id="gestureModal" class="modal" hidden aria-hidden="true">
+  <div class="modal-backdrop" data-modal-close="1"></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="modal-close" id="modalClose" type="button" aria-label="关闭示例（Esc）">×</button>
+    <div class="modal-media">
+      <img id="modalImg" alt="" />
+      <span class="modal-conf" id="modalConf">—</span>
+      <button class="modal-nav prev" id="modalPrev" type="button" aria-label="上一个手势（←）">‹</button>
+      <button class="modal-nav next" id="modalNext" type="button" aria-label="下一个手势（→）">›</button>
+    </div>
+    <div class="modal-info">
+      <div class="modal-kicker"><span id="modalIndex">1 / 18</span> · 典型样本</div>
+      <div class="modal-title-row">
+        <h3 id="modalTitle"><span id="modalName">—</span><span id="modalEn"></span></h3>
+        <span class="modal-live" id="modalLive" hidden>当前识别中</span>
+      </div>
+      <dl class="modal-facts">
+        <div class="modal-fact"><dt>手型</dt><dd id="modalHand">—</dd></div>
+        <div class="modal-fact"><dt>默认用途</dt><dd id="modalUse">—</dd></div>
+        <div class="modal-fact"><dt>样本置信度</dt><dd id="modalConfText">—</dd></div>
+        <div class="modal-fact"><dt>样本来源</dt><dd id="modalSample" class="mono">—</dd></div>
+      </dl>
+      <div class="modal-tip">样本来自统一测试集（990 张、18 类）中 MobileNetV2 预测正确且清晰可辨的高置信度图片，按标注手部框裁剪为 320×320 缩略图；角标为模型对该样本的置信度。默认用途指游戏默认映射，实际绑定以游戏内「手势映射设置」为准。</div>
+    </div>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -215,7 +333,7 @@
     statusPill: $('statusPill'), statusText: $('statusText'),
     gestureName: $('gestureName'), gestureSub: $('gestureSub'),
     confValue: $('confValue'), confBar: $('confBar'),
-    statFps: $('statFps'), statLatency: $('statLatency'), statHand: $('statHand'), statSwipe: $('statSwipe'),
+    statFps: $('statFps'), statPreviewFps: $('statPreviewFps'), statLatency: $('statLatency'), statHand: $('statHand'), statSwipe: $('statSwipe'),
     dxVal: $('dxVal'), dyVal: $('dyVal'), padDot: $('padDot'),
     errorBox: $('errorBox'),
     modelSelect: $('modelSelect'), modelHint: $('modelHint'),
@@ -223,15 +341,90 @@
     detRange: $('detRange'), detRangeVal: $('detRangeVal'),
     rulesCheck: $('rulesCheck'), legend: $('legend'),
     resetBtn: $('resetBtn'), reconnectBtn: $('reconnectBtn'),
+    modal: $('gestureModal'), modalClose: $('modalClose'), modalImg: $('modalImg'),
+    modalConf: $('modalConf'), modalPrev: $('modalPrev'), modalNext: $('modalNext'),
+    modalName: $('modalName'), modalEn: $('modalEn'), modalIndex: $('modalIndex'),
+    modalLive: $('modalLive'), modalHand: $('modalHand'), modalUse: $('modalUse'),
+    modalConfText: $('modalConfText'), modalSample: $('modalSample'),
   };
 
   let ws = null;
   let reconnectTimer = null;
   let syncing = false;
   let config = { classes: [], display_cn: {}, model: 'realtime', conf_threshold: 0.75, det_conf: 0.15, rules_enabled: true, rules_available: true };
+  // 手势典型示例资料（来自 /api/gestures）：label -> { name, shortName, hand, defaultUse, confidence, sample, image }
+  let guideList = [];
+  let guideMap = {};
+  let currentLabel = null;
+  let modalIndex = -1;
+  let modalOpener = null;
   let sendTimer = null;
-  let previewUrl = null;
+  const DEBUG_PREVIEW = new URLSearchParams(location.search).has("debugPreview");
+  let previewFrameCount = 0;
+  let previewTimes = [];
+  let previewBusy = false;
+  let pendingPreviewBuffer = null;
   let stateTimes = [];
+  let previewDrawTimes = [];
+  const FPS_WINDOW_MS = 1000;
+
+  function pruneTimes(times, now) {
+    while (times.length && now - times[0] > FPS_WINDOW_MS) times.shift();
+  }
+
+  function fpsFromTimes(times) {
+    if (times.length < 2) return 0;
+    const span = (times[times.length - 1] - times[0]) / 1000;
+    return span > 0 ? (times.length - 1) / span : 0;
+  }
+
+  // 独立统计：推理帧率 = state 消息到达率；预览帧率 = 实际绘制到 canvas 的帧率
+  setInterval(() => {
+    const now = performance.now();
+    pruneTimes(stateTimes, now);
+    pruneTimes(previewDrawTimes, now);
+    const inferFps = fpsFromTimes(stateTimes);
+    const previewFps = fpsFromTimes(previewDrawTimes);
+    els.statFps.textContent = inferFps ? inferFps.toFixed(1) + ' fps' : '—';
+    els.statPreviewFps.textContent = previewFps ? previewFps.toFixed(1) + ' fps' : '—';
+  }, 500);
+
+  // 预览解码：上一帧还在解码时只保留最新一帧；解码完成立即绘制，避免延迟一帧
+  async function drawPreviewFrame(buffer) {
+    if (previewBusy) {
+      pendingPreviewBuffer = buffer;
+      return;
+    }
+    previewBusy = true;
+    let bitmap = null;
+    try {
+      bitmap = await createImageBitmap(new Blob([buffer], { type: 'image/jpeg' }));
+      const canvas = els.preview;
+      if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+      }
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(bitmap, 0, 0);
+        const now = performance.now();
+        previewDrawTimes.push(now);
+        pruneTimes(previewDrawTimes, now);
+      }
+      canvas.style.display = 'block';
+      els.placeholder.style.display = 'none';
+    } catch (_) {
+      // 忽略单帧解码失败
+    } finally {
+      if (bitmap) bitmap.close();
+      previewBusy = false;
+      if (pendingPreviewBuffer) {
+        const next = pendingPreviewBuffer;
+        pendingPreviewBuffer = null;
+        void drawPreviewFrame(next);
+      }
+    }
+  }
 
   function setStatus(status, text) {
     els.statusPill.className = 'pill ' + status;
@@ -244,27 +437,131 @@
     els.errorBox.textContent = msg;
   }
 
+  function gestureOrder() {
+    const classes = config.classes || [];
+    if (classes.length) return classes.slice();
+    return guideList.map((g) => g.label);
+  }
+
   function buildLegend() {
     els.legend.innerHTML = '';
-    const classes = config.classes || [];
     const cn = config.display_cn || {};
-    for (const cls of classes) {
-      const div = document.createElement('div');
-      div.className = 'legend-item';
-      div.dataset.cls = cls;
+    for (const cls of gestureOrder()) {
+      const g = guideMap[cls];
+      const displayName = g?.shortName || cn[cls] || cls;
+      // 用 button 承载卡片：可点击、可 Tab 聚焦，点击后打开典型示例灯箱
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'legend-item';
+      btn.dataset.cls = cls;
+      btn.title = `点击查看「${displayName}」典型示例`;
+      const text = document.createElement('span');
+      text.className = 'legend-text';
       const b = document.createElement('b');
-      b.textContent = cn[cls] || cls;
-      const span = document.createElement('span');
-      span.textContent = cls;
-      div.appendChild(b); div.appendChild(span);
-      els.legend.appendChild(div);
+      b.textContent = displayName;
+      const en = document.createElement('span');
+      en.className = 'legend-en';
+      en.textContent = cls;
+      text.append(b, en);
+
+      const img = document.createElement('img');
+      img.className = 'legend-thumb';
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.src = g?.image || `/covers/${cls}.jpg`;
+      img.addEventListener('error', () => {
+        const ph = document.createElement('span');
+        ph.className = 'legend-thumb placeholder';
+        ph.textContent = displayName.slice(0, 1);
+        img.replaceWith(ph);
+      }, { once: true });
+
+      btn.append(text, img);
+      els.legend.appendChild(btn);
     }
+    highlightLegend(currentLabel);
   }
 
   function highlightLegend(label) {
+    currentLabel = label || null;
     els.legend.querySelectorAll('.legend-item').forEach((el) => {
-      el.classList.toggle('active', !!label && el.dataset.cls === label);
+      el.classList.toggle('active', !!currentLabel && el.dataset.cls === currentLabel);
     });
+    updateModalLive();
+  }
+
+  // ---------- 手势典型示例灯箱 ----------
+  function updateModalLive() {
+    if (!els.modalLive) return;
+    const cls = gestureOrder()[modalIndex];
+    els.modalLive.hidden = !(cls && currentLabel && cls === currentLabel);
+  }
+
+  function renderModal() {
+    const order = gestureOrder();
+    if (!order.length) return;
+    modalIndex = ((modalIndex % order.length) + order.length) % order.length;
+    const cls = order[modalIndex];
+    const g = guideMap[cls] || {};
+    const name = g.shortName || config.display_cn?.[cls] || cls;
+    const conf = typeof g.confidence === 'number' ? g.confidence : null;
+
+    els.modalName.textContent = name;
+    els.modalEn.textContent = cls;
+    els.modalIndex.textContent = `${modalIndex + 1} / ${order.length}`;
+    els.modalImg.src = g.image || `/covers/${cls}.jpg`;
+    els.modalImg.alt = `${name}（${cls}）典型示例`;
+    els.modalConf.textContent = conf != null ? Math.round(conf * 100) + '%' : '示例';
+    els.modalHand.textContent = g.hand || '—';
+    els.modalUse.textContent = g.defaultUse || '未绑定（仅 HUD 显示）';
+    els.modalConfText.textContent = conf != null
+      ? `${(conf * 100).toFixed(2)}%（MobileNetV2 · 测试集样本）`
+      : '—';
+    els.modalSample.textContent = g.sample || '—';
+    updateModalLive();
+  }
+
+  function openModal(cls, opener) {
+    const order = gestureOrder();
+    if (!order.length) return;
+    const idx = order.indexOf(cls);
+    modalIndex = idx >= 0 ? idx : 0;
+    modalOpener = opener || document.activeElement;
+    renderModal();
+    els.modal.hidden = false;
+    els.modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    els.modalClose.focus();
+  }
+
+  function closeModal() {
+    if (els.modal.hidden) return;
+    els.modal.hidden = true;
+    els.modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    if (modalOpener && typeof modalOpener.focus === 'function') modalOpener.focus();
+    modalOpener = null;
+  }
+
+  function stepModal(delta) {
+    if (els.modal.hidden) return;
+    modalIndex += delta;
+    renderModal();
+  }
+
+  function loadGestureGuide() {
+    fetch('/api/gestures', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((payload) => {
+        if (!payload || !Array.isArray(payload.gestures)) return;
+        guideList = payload.gestures;
+        guideMap = {};
+        for (const g of guideList) if (g && g.label) guideMap[g.label] = g;
+        buildLegend();
+        if (!els.modal.hidden) renderModal();
+      })
+      .catch(() => { /* 资料接口失败时卡片退化为仅显示名称，不影响其它功能 */ });
   }
 
   function applyConfig(cfg) {
@@ -303,23 +600,26 @@
   function handleState(msg) {
     const now = performance.now();
     stateTimes.push(now);
-    while (stateTimes.length && now - stateTimes[0] > 1500) stateTimes.shift();
-    const fps = stateTimes.length > 1 ? (stateTimes.length - 1) / ((now - stateTimes[0]) / 1000) : 0;
-    els.statFps.textContent = fps ? fps.toFixed(1) + ' fps' : '—';
+    pruneTimes(stateTimes, now);
 
-    const hand = !!msg.hand;
-    const label = msg.label || null;
-    const rawLabel = msg.raw_label || null;
-    const rawConf = Number(msg.raw_confidence || 0);
-    const conf = Number(msg.confidence || 0);
+    // 顶层字段 = 游戏固定最优模型（MobileNetV2）；demo = 面板当前选择模型的演示结果。
+    // 面板以 demo 为准展示，这样切换传统模型/ResNet18 做对比时不会影响游戏。
+    const demo = msg.demo || msg;
+    const hand = !!demo.hand;
+    const label = demo.label || null;
+    const rawLabel = demo.raw_label || null;
+    const rawConf = Number(demo.raw_confidence || 0);
+    const conf = Number(demo.confidence || 0);
 
-    els.gestureName.textContent = msg.label_cn || (hand ? '已检测到手' : '未检测到手');
+    els.gestureName.textContent = demo.label_cn || (hand ? '已检测到手' : '未检测到手');
+    const isDemoOther = demo && demo.model && demo.model !== (msg.game_model || 'realtime');
+    const demoPrefix = isDemoOther ? `[${demo.display_name || demo.model} · 演示] ` : '';
     els.gestureSub.textContent = rawLabel
-      ? `原始识别：${config.display_cn?.[rawLabel] || rawLabel}（${rawLabel}） ${(rawConf * 100).toFixed(0)}%`
-      : '原始识别：—';
+      ? `${demoPrefix}原始识别：${config.display_cn?.[rawLabel] || rawLabel}（${rawLabel}） ${(rawConf * 100).toFixed(0)}%`
+      : demoPrefix + '原始识别：—';
     els.confValue.textContent = Math.round(conf * 100) + '%';
     els.confBar.style.width = Math.min(100, Math.round(conf * 100)) + '%';
-    els.statLatency.textContent = msg.latency_ms != null ? Number(msg.latency_ms).toFixed(1) + ' ms' : '—';
+    els.statLatency.textContent = demo.latency_ms != null ? Number(demo.latency_ms).toFixed(1) + ' ms' : '—';
     els.statHand.textContent = hand ? '是' : '否';
     els.statSwipe.textContent = config.rules_enabled ? (msg.swipe || '—') : '已关闭';
 
@@ -347,19 +647,29 @@
     ws.binaryType = 'arraybuffer';
     ws.onopen = () => {
       setStatus('ready', '已连接');
-      ws.send(JSON.stringify({ type: 'subscribe', preview: true }));
+      ws.send(JSON.stringify({ type: 'subscribe', preview: true, role: 'console' }));
       ws.send(JSON.stringify({ type: 'get_config' }));
     };
     ws.onmessage = (ev) => {
       // 二进制帧为 JPEG 预览图
       if (ev.data instanceof ArrayBuffer) {
-        const blob = new Blob([ev.data], { type: 'image/jpeg' });
-        const nextUrl = URL.createObjectURL(blob);
-        if (previewUrl) URL.revokeObjectURL(previewUrl);
-        previewUrl = nextUrl;
-        els.preview.src = nextUrl;
-        els.preview.style.display = 'block';
-        els.placeholder.style.display = 'none';
+        if (DEBUG_PREVIEW) {
+          const now = performance.now();
+          const frameNo = ++previewFrameCount;
+          const prevAt = previewTimes.length ? previewTimes[previewTimes.length - 1] : 0;
+          const gap = prevAt ? now - prevAt : 0;
+          previewTimes.push(now);
+          while (previewTimes.length > 2 && now - previewTimes[0] > 1000) previewTimes.shift();
+          const previewFps = previewTimes.length > 1
+            ? ((previewTimes.length - 1) * 1000) / (now - previewTimes[0])
+            : 0;
+          console.log(
+            `[preview] #${frameNo} 到达时间=${now.toFixed(1)}ms` +
+            (prevAt ? ` 间隔=${gap.toFixed(1)}ms` : '') +
+            ` 近1秒帧率=${previewFps.toFixed(1)}fps 字节=${ev.data.byteLength}`
+          );
+        }
+        void drawPreviewFrame(ev.data);
         return;
       }
       let msg;
@@ -397,12 +707,29 @@
     if (syncing) return;
     sendConfig({ rules_enabled: els.rulesCheck.checked });
   });
+  els.legend.addEventListener('click', (event) => {
+    const btn = event.target.closest ? event.target.closest('.legend-item') : null;
+    if (btn && els.legend.contains(btn)) openModal(btn.dataset.cls, btn);
+  });
+  els.modalClose.addEventListener('click', closeModal);
+  els.modal.addEventListener('click', (event) => {
+    if (event.target && event.target.dataset && event.target.dataset.modalClose) closeModal();
+  });
+  els.modalPrev.addEventListener('click', () => stepModal(-1));
+  els.modalNext.addEventListener('click', () => stepModal(1));
+  document.addEventListener('keydown', (event) => {
+    if (els.modal.hidden) return;
+    if (event.key === 'Escape') { event.preventDefault(); closeModal(); }
+    else if (event.key === 'ArrowLeft') { event.preventDefault(); stepModal(-1); }
+    else if (event.key === 'ArrowRight') { event.preventDefault(); stepModal(1); }
+  });
   els.resetBtn.addEventListener('click', () => {
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
     ws.send(JSON.stringify({ type: 'set_config', model: 'realtime', conf_threshold: 0.75, det_conf: 0.15, rules_enabled: false }));
   });
   els.reconnectBtn.addEventListener('click', connect);
 
+  loadGestureGuide();
   connect();
 })();
 </script>

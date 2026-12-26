@@ -2,11 +2,17 @@ import { useEffect, useRef, useState } from "react"
 import { useFrame } from "@react-three/fiber"
 import { CuboidCollider, RigidBody } from "@react-three/rapier"
 import type { RapierRigidBody } from "@react-three/rapier"
-import { boxGeometry, floorGeometry, floorMaterial2, hazardMaterial, obstacleMaterial } from "../assets"
+import { HAZARD_GAP, HAZARD_SCALE, HAZARD_THICKNESS, boxGeometry, createHazardStripGeometry, floorGeometry, floorMaterial2, hazardMaterial, obstacleMaterial } from "../assets"
 import type { ObstacleProps } from "./types"
 
 // 往复滑块：沿 x 轴来回移动的巨大石块，需要看准时机通过
 const BLOCK_SIZE: [number, number, number] = [1.1, 0.75, 0.9]
+const MOVER_HAZARD_GEOMETRY = createHazardStripGeometry(
+    'x',
+    BLOCK_SIZE[0] * HAZARD_SCALE,
+    BLOCK_SIZE[2] * HAZARD_SCALE,
+    HAZARD_THICKNESS,
+)
 
 export default function BlockMover({ position = [0, 0, 0], cleared = false }: ObstacleProps) {
     const obstacle = useRef<RapierRigidBody>(null)
@@ -41,9 +47,15 @@ export default function BlockMover({ position = [0, 0, 0], cleared = false }: Ob
             restitution={0.2}
             friction={0}
         >
-            <mesh geometry={boxGeometry} scale={BLOCK_SIZE} material={obstacleMaterial} castShadow />
+            <mesh geometry={boxGeometry} scale={BLOCK_SIZE} material={obstacleMaterial} castShadow receiveShadow />
             <CuboidCollider args={[BLOCK_SIZE[0] / 2, BLOCK_SIZE[1] / 2, BLOCK_SIZE[2] / 2]} />
-            <mesh geometry={boxGeometry} scale={[BLOCK_SIZE[0], 0.05, BLOCK_SIZE[2]]} material={hazardMaterial} position={[0, BLOCK_SIZE[1] / 2, 0]} />
+            {/* 顶部警示板：悬空贴在本体顶面上方并内缩，避免与本体侧面/顶面重叠 */}
+            <mesh
+                geometry={MOVER_HAZARD_GEOMETRY}
+                material={hazardMaterial}
+                position={[0, BLOCK_SIZE[1] / 2 + HAZARD_GAP + HAZARD_THICKNESS / 2, 0]}
+                receiveShadow
+            />
         </RigidBody>}
     </group>
 }

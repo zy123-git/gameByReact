@@ -5,7 +5,7 @@
 //   npm run gesture       仅启动手势服务（--gesture-only）
 
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
 import process from 'node:process'
@@ -18,18 +18,81 @@ const GESTURE_HOST = process.env.GESTURE_HOST ?? '127.0.0.1'
 const GESTURE_PORT = Number(process.env.GESTURE_PORT ?? 8765)
 const CAMERA_INDEX = process.env.GESTURE_CAMERA ?? '0'
 const START_TIMEOUT_MS = Number(process.env.GESTURE_START_TIMEOUT ?? 90000)
-// 候选 Python 环境：优先本机可用的手势识别环境，兼容原作者路径
-const PYTHON_CANDIDATES = [
-    'D:\\Anaconda3\\envs\\gesture14\\python.exe',
-    'C:\\Users\\hs\\miniconda3\\envs\\cv\\python.exe',
-]
 const gestureOnly = process.argv.includes('--gesture-only')
 
-function resolvePython() {
-    for (const candidate of [process.env.GESTURE_PYTHON, ...PYTHON_CANDIDATES]) {
-        if (candidate && existsSync(candidate)) return candidate
+// 自动探测可用的 Python：项目虚拟环境优先，再扫描常见 conda / Anaconda 环境；
+// 只选择已装齐手势识别依赖的解释器（GESTURE_PYTHON 可强制指定）。
+function listCandidatePythons() {
+    const out = []
+
+    // 项目内虚拟环境优先：.venv-gesture 是本项目使用 GPU 验证的环境
+    for (const name of ['.venv-gesture', '.venv']) {
+        const candidate = process.platform === 'win32'
+            ? path.join(ROOT, name, 'Scripts', 'python.exe')
+            : path.join(ROOT, name, 'bin', 'python')
+        if (existsSync(candidate)) out.push(candidate)
     }
-    return process.platform === 'win32' ? 'python' : 'python3'
+
+    if (process.platform === 'win32') {
+        const bases = [
+            process.env.CONDA_PREFIX,
+            process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Continuum', 'miniconda3'),
+            process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs', 'Miniconda3'),
+            process.env.USERPROFILE && path.join(process.env.USERPROFILE, 'miniconda3'),
+            process.env.USERPROFILE && path.join(process.env.USERPROFILE, 'anaconda3'),
+            'C:\\ProgramData\\Anaconda3',
+            'C:\\ProgramData\\miniconda3',
+            'D:\\Anaconda3',
+            'D:\\miniconda3',
+        ].filter(Boolean)
+        const seen = new Set()
+        for (const base of bases) {
+            const candidates = [path.join(base, 'python.exe')]
+            const envsDir = path.join(base, 'envs')
+            if (existsSync(envsDir)) {
+                try {
+                    for (const name of readdirSync(envsDir)) {
+                        candidates.push(path.join(envsDir, name, 'python.exe'))
+                    }
+                } catch {
+                    // 忽略无权限的环境目录
+                }
+            }
+            for (const c of candidates) {
+                const key = c.toLowerCase()
+                if (!seen.has(key) && existsSync(c)) {
+                    seen.add(key)
+                    out.push(c)
+                }
+            }
+        }
+    }
+    out.push(process.platform === 'win32' ? 'python' : 'python3')
+    return out
+}
+
+function hasGestureDeps(python) {
+    const check = spawnSync(
+        python,
+        ['-c', 'import torch, torchvision, cv2, numpy, websockets, ultralytics'],
+        { stdio: 'ignore' },
+    )
+    return check.status === 0
+}
+
+function resolvePython() {
+    if (process.env.GESTURE_PYTHON) return process.env.GESTURE_PYTHON
+    for (const candidate of listCandidatePythons()) {
+        if (hasGestureDeps(candidate)) return candidate
+    }
+    console.error('[dev:all] 未找到已安装手势识别依赖的 Python 环境。')
+    console.error('[dev:all] 请先创建虚拟环境并按 gesture/requirements.txt 安装依赖：')
+    console.error('  python -m venv .venv-gesture')
+    console.error('  .venv-gesture\\Scripts\\activate   (Linux/macOS: source .venv-gesture/bin/activate)')
+    console.error('  pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu   # 有 NVIDIA 显卡可改用 CUDA 源')
+    console.error('  pip install -r gesture/requirements.txt')
+    console.error('[dev:all] 或使用 GESTURE_PYTHON 指定解释器路径。')
+    process.exit(1)
 }
 
 function waitForPort(host, port, timeoutMs, child) {
@@ -126,7 +189,7 @@ async function main() {
         if (!shuttingDown) {
             console.error(`[dev:all] ${err.message}`)
             console.error(
-                '[dev:all] 请检查：摄像头是否被占用、cv 环境是否已安装依赖（websockets 等）、gesture/models 是否完整。',
+                '[dev:all] 请检查：摄像头是否被占用、Python 依赖是否按 gesture/requirements.txt 安装、gesture/models 权重是否完整。',
             )
             shutdown(1)
         }
