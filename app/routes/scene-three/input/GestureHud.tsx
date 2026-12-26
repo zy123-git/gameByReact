@@ -300,9 +300,9 @@ export default function GestureHud() {
                                             <br />
                                             道具栏 1 / 2 / 3：点赞 / OK / 摇滚（或按键 1 / 2 / 3）
                                         </>
-                                    ) : phase === 'ready' ? (
+                                    ) : phase === 'menu' ? (
                                         <span style={{ color: '#fbbf24' }}>
-                                            做「开始」手势，或点击画面中央「点击开始」/ 按任意键进入游戏
+                                            做「开始」手势，或在选关界面点「开始游戏」进入当前关卡
                                         </span>
                                     ) : (
                                         <span style={{ color: '#fbbf24' }}>

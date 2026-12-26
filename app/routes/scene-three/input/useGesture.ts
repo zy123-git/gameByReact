@@ -135,7 +135,8 @@ export default function useGesture() {
 
             // 四种单次触发手势：离开对应手势后才能再次触发，避免长按刷屏
             if (!ONE_SHOT_LABELS.has(rawClass)) m.actionArmed = true
-            if (m.actionArmed && active === RESTART_LABEL) {
+            // 重新开始手势只在游玩/结算阶段生效：独立选关界面做「拇指向下」不应意外开局
+            if (m.actionArmed && active === RESTART_LABEL && phase !== 'menu') {
                 m.actionArmed = false
                 useGame.getState().restart()
             } else if (phase === 'playing' && m.actionArmed) {
@@ -146,8 +147,8 @@ export default function useGesture() {
                 }
             }
 
-            if (phase === 'ready') {
-                // 菜单阶段：仅「开始」手势等效点击中央「点击开始」按钮
+            if (phase === 'menu') {
+                // 选关阶段：仅「开始」手势等效点击顶部「开始游戏」按钮
                 m.jumpStreak = 0
                 setGestureMove(0, 0)
                 if (active === START_LABEL && m.startArmed) {

@@ -1,0 +1,261 @@
+/* 独立选关界面：全屏不透明页面，与游戏场景互不叠加 */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-center, 15);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24px 16px;
+  background: radial-gradient(1200px 700px at 50% 0%, #252d4c 0%, #14182a 52%, #0b0e19 100%);
+  font-family: "ChillCalligraphy", "Microsoft YaHei", sans-serif;
+  pointer-events: auto;
+  overflow-y: auto;
+}
+
+.shell {
+  width: min(1060px, 100%);
+  margin: auto 0;
+  padding: 22px 26px 16px;
+  color: #ffffff;
+  background: rgba(16, 18, 28, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--hud-radius, 14px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.title {
+  font-size: 30px;
+  letter-spacing: 2px;
+  line-height: 1.2;
+}
+
+.subtitle {
+  margin-top: 4px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.refreshButton {
+  height: 32px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  transition: background 0.18s ease;
+}
+
+.refreshButton:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.refreshButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.startButton {
+  font-family: inherit;
+  cursor: pointer;
+  color: #ffffff;
+  transition: background 0.18s ease, transform 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  padding: 13px 20px;
+  margin-bottom: 16px;
+  background: linear-gradient(90deg, rgba(190, 18, 60, 0.88), rgba(244, 63, 94, 0.88));
+  border: none;
+  border-radius: var(--hud-radius, 14px);
+  font-size: 24px;
+  letter-spacing: 3px;
+  box-shadow: 0 8px 24px rgba(244, 63, 94, 0.28);
+}
+
+.startButton:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(90deg, rgba(190, 18, 60, 1), rgba(244, 63, 94, 1));
+}
+
+.startLevelName {
+  font-size: 14px;
+  letter-spacing: 1px;
+  opacity: 0.9;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 16px;
+}
+
+.sectionTitle {
+  margin-bottom: 10px;
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px 12px;
+  text-align: left;
+  color: #ffffff;
+  font-family: inherit;
+  background: var(--hud-surface, rgba(0, 0, 0, 0.12));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--hud-radius, 14px);
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.card:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-1px);
+}
+
+.cardActive {
+  border-color: #fb7185;
+  background: rgba(244, 63, 94, 0.18);
+  box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.45) inset;
+}
+
+.cardRandom {
+  border-style: dashed;
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 4px;
+}
+
+.cardIndex {
+  font-size: 20px;
+  line-height: 1;
+  color: #fb7185;
+}
+
+.cardRandom .cardIndex {
+  color: #22d3ee;
+}
+
+.cardDifficulty {
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.34);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.cardName {
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+.cardSubtitle {
+  margin-top: 2px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.cardMeta {
+  margin-top: 6px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.leaderboard {
+  padding: 12px 14px;
+  background: var(--hud-surface, rgba(0, 0, 0, 0.12));
+  border-radius: var(--hud-radius, 14px);
+  min-height: 260px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  padding: 6px 4px;
+  text-align: left;
+  font-weight: normal;
+  color: rgba(255, 255, 255, 0.6);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.table td {
+  padding: 7px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.rank {
+  width: 38px;
+  color: #fbbf24;
+}
+
+.error {
+  padding: 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #fecdd3;
+  background: rgba(244, 63, 94, 0.16);
+  border: 1px solid rgba(244, 63, 94, 0.35);
+  border-radius: 8px;
+}
+
+.empty {
+  padding: 26px 8px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.9;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.footer {
+  margin-top: 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+@media (max-width: 860px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+  .shell {
+    padding: 16px;
+  }
+  .title {
+    font-size: 24px;
+  }
+}

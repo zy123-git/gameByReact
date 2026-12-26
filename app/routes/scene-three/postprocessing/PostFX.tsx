@@ -52,7 +52,7 @@ export default function PostFX(){
             (state)=>state.phase,
             (phase)=>{
                 if (phase === 'ended') director.play('gameEnd')
-                else if (phase === 'ready') director.play('reset')
+                else if (phase === 'menu') director.play('reset')
             }
         )
         const unsubscribeHit = useGame.subscribe(

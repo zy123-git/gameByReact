@@ -2,7 +2,9 @@
 
 - WebSocket：ws://127.0.0.1:8765，默认约 28fps 推送 JSON 状态；
 - 预览图由独立线程编码，默认最高 30fps，跟随摄像头实际新帧率（不重复发送旧帧），按“最新帧覆盖”发送；
-- 独立控制面板：http://127.0.0.1:8766/（模型切换、置信度调节、实时预览，不依赖游戏页面）。
+- 独立控制面板：http://127.0.0.1:8766/（模型切换、置信度调节、实时预览，不依赖游戏页面）；
+  同端口提供排行榜 API：GET/POST /api/leaderboard（SQLite 数据库 data/leaderboard.sqlite3，
+  封装见 leaderboard_db.py / leaderboard_api.py）。
 
 协议（客户端 -> 服务端）：
   {"type": "subscribe", "preview": true}      # 订阅预览图（游戏 HUD / 独立面板均可订阅）
@@ -38,6 +40,8 @@ import torch
 from websockets.asyncio.server import serve
 
 from gesture_rules import MotionRuleDetector
+from leaderboard_api import handle_api
+from leaderboard_db import DEFAULT_DB_PATH, LeaderboardDB
 from recognizer import DEFAULT_DETECTOR, MODEL_FILES, GestureRecognizer
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -113,12 +117,14 @@ def encode_preview(frame_bgr: np.ndarray, bbox, preview_width: int, quality: int
     return buf.tobytes()
 
 
-def start_console_server(host: str, port: int):
-    """启动独立控制面板的静态 HTTP 服务（stdlib，不占用事件循环）。"""
+def start_console_server(host: str, port: int, db: LeaderboardDB):
+    """启动独立控制面板 + 排行榜 API 的 HTTP 服务（stdlib，不占用事件循环）。"""
     html_path = CONSOLE_FILE
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
+            if handle_api(self, db, "GET", self.path):
+                return
             path = self.path.split("?", 1)[0]
             if path in ("/", "/index.html"):
                 if not html_path.is_file():
@@ -140,6 +146,12 @@ def start_console_server(host: str, port: int):
                 self.wfile.write(data)
             else:
                 self.send_error(404)
+
+        def do_POST(self):
+            handle_api(self, db, "POST", self.path)
+
+        def do_OPTIONS(self):
+            handle_api(self, db, "OPTIONS", self.path)
 
         def log_message(self, fmt, *args):
             pass
@@ -269,9 +281,12 @@ async def run_bridge(args: argparse.Namespace) -> None:
     if rules is not None:
         rules.warmup((actual_h, actual_w, 3))
 
-    ui_server = start_console_server(args.ui_host, args.ui_port)
+    leaderboard_db = LeaderboardDB(args.db)
+    ui_server = start_console_server(args.ui_host, args.ui_port, leaderboard_db)
     if ui_server is not None:
         print(f"[gesture] 手势控制面板: http://{args.ui_host}:{args.ui_port}/", flush=True)
+        print(f"[gesture] 排行榜 API: http://{args.ui_host}:{args.ui_port}/api/leaderboard", flush=True)
+        print(f"[gesture] 排行榜数据库: {leaderboard_db.db_path}", flush=True)
 
     loop = asyncio.get_running_loop()
     stop_event = threading.Event()
@@ -754,6 +769,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--ui-host", default="127.0.0.1", help="独立控制面板 HTTP 监听地址")
     ap.add_argument("--ui-port", type=int, default=8766, help="独立控制面板 HTTP 端口")
+    ap.add_argument("--db", default=str(DEFAULT_DB_PATH), help="排行榜 SQLite 数据库文件路径")
     ap.add_argument("--camera", type=int, default=0)
     ap.add_argument("--width", type=int, default=640)
     ap.add_argument("--height", type=int, default=480)

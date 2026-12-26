@@ -18,10 +18,14 @@
 !/gesture/models/gesture14_mobilenetv2.pth
 !/gesture/models/gesture14_resnet18.pth
 /logs/
+# 排行榜 SQLite 数据库文件（运行时自动生成，不进入 Git）
+/data/
 __pycache__/
 *.pyc
 # 大型二进制资源（字体/模型）本地保留，不进入 Git
 /public/fonts/*.ttf
 /public/model/*.glb
+# 游戏终点 3D 模型为运行必需资产，必须随仓库提交
+!/public/model/magic_book.glb
 # 手势识别 Python 虚拟环境，不进入 Git
 .venv-gesture/

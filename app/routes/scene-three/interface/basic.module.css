@@ -277,7 +277,7 @@
   background: var(--hud-surface, rgba(0, 0, 0, 0.12));
   border: none;
   border-radius: var(--hud-radius, 14px);
-  cursor: pointer;
+  cursor: default;
   user-select: none;
   pointer-events: auto;
 
@@ -329,6 +329,122 @@
 .restartButton:hover {
   background: rgba(0, 0, 0, 0.26);
   transform: translateY(-1px);
+}
+
+/* 结算浮层：成绩与操作按钮 */
+.resetResult {
+  margin-top: 10px;
+  font-size: 15px;
+  letter-spacing: 1px;
+  color: #fef3c7;
+}
+
+.resetActions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.resetAction {
+  padding: 8px 18px;
+  font-family: inherit;
+  font-size: 16px;
+  letter-spacing: 2px;
+  color: #ffffff;
+  background: var(--hud-surface, rgba(0, 0, 0, 0.12));
+  border: none;
+  border-radius: var(--hud-radius, 14px);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.18s ease;
+}
+
+.resetAction:hover {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+/* 通关签名：写入 SQLite 排行榜数据库 */
+.signature {
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  cursor: default;
+}
+
+.signatureTitle {
+  margin-bottom: 8px;
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: #fef3c7;
+}
+
+.signatureRow {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.signatureInput {
+  width: 200px;
+  height: 34px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 14px;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  outline: none;
+}
+
+.signatureInput:focus {
+  border-color: #fbbf24;
+}
+
+.signatureInput::placeholder {
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.signatureButton {
+  height: 34px;
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: #ffffff;
+  background: rgba(244, 63, 94, 0.85);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.signatureButton:hover:not(:disabled) {
+  background: rgba(244, 63, 94, 1);
+}
+
+.signatureButton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.signatureError {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #fecdd3;
+}
+
+.signed {
+  margin-top: 14px;
+  padding: 8px 14px;
+  font-size: 15px;
+  color: #bbf7d0;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.32);
+  border-radius: 10px;
 }
 
 /* 窄屏适配：缩放计时/速度，保持桌面端原样式 */

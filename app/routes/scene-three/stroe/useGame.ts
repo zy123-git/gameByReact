@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 import { ITEM_INFO, type ItemType } from '../block/items/types'
+import { DEFAULT_LEVEL_ID, FIXED_LEVELS, RANDOM_LEVEL_ID, resolveLevel, type LevelDef } from '../levels'
 
 export const MAX_HEALTH = 100
 export const DAMAGE_AMOUNT = 10
@@ -35,7 +36,10 @@ export type GameState = {
     lastDamageAt: number,
     // 小球当前速度（单位/秒），供界面实时显示
     speed: number,
-    phase: 'ready' | 'playing' | 'ended'
+    phase: 'menu' | 'playing' | 'ended'
+    // 选关界面当前选中的关卡 id 与正在游玩的关卡定义
+    selectedLevelId: string
+    level: LevelDef
     // 结束原因：掉入坑洞 / 生命耗尽 / 到达终点
     endReason: 'fall' | 'health' | 'finish' | null
     // 生命值与道具栏
@@ -49,10 +53,13 @@ export type GameState = {
     // 拾取道具等事件提示（noticeSeq 变化触发界面短暂显示）
     notice: string,
     noticeSeq: number,
+    selectLevel: (id: string) => void
+    startLevel: (id?: string) => void
     start: () => void
     restart: () => void
+    backToMenu: () => void
     end: (reason?: 'fall' | 'finish') => void
-    // 逻辑层统一的重击入口：发出碎屏演出事件，并按需调用 applyDamage 结算扣血
+    // 逻辑层统一的重击入口：先结算 applyDamage 扣血，扣血成功才发出碎屏演出事件
     resolveImpact: (options: ImpactOptions) => void
     // 通用扣血入口：多种伤害来源复用，不触发碎屏
     applyDamage: (amount: number, cause: DamageCause) => boolean
@@ -63,8 +70,8 @@ export type GameState = {
 
 export default create(subscribeWithSelector<GameState>((set, get) => {
     return {
-        blocksCount: 20,
-        blocksSeed: 0,
+        blocksCount: FIXED_LEVELS[0].count,
+        blocksSeed: FIXED_LEVELS[0].seed,
         startTime: 0,
         endTime: 0,
         hitSeq: 0,
@@ -73,7 +80,9 @@ export default create(subscribeWithSelector<GameState>((set, get) => {
         lastImpactAt: 0,
         lastDamageAt: 0,
         speed: 0,
-        phase: 'ready',
+        phase: 'menu',
+        selectedLevelId: DEFAULT_LEVEL_ID,
+        level: FIXED_LEVELS[0],
         endReason: null,
         health: MAX_HEALTH,
         inventory: ['invincible'], // 初始 1 个道具：无敌 3 秒
@@ -82,34 +91,57 @@ export default create(subscribeWithSelector<GameState>((set, get) => {
         obstaclesCleared: false,
         notice: '',
         noticeSeq: 0,
+        selectLevel: (id) => { set({ selectedLevelId: id }) },
+        // 进入指定关卡；随机关卡每次进入都重新生成 seed，固定关卡地形与道具完全一致
+        startLevel: (id) => {
+            const level = resolveLevel(id ?? get().selectedLevelId)
+            set(() => ({
+                phase: 'playing',
+                selectedLevelId: level.id,
+                level,
+                blocksCount: level.count,
+                blocksSeed: level.seed,
+                startTime: Date.now(),
+                endTime: 0,
+                endReason: null,
+                speed: 0,
+                health: MAX_HEALTH,
+                inventory: ['invincible'],
+                invincibleUntil: 0,
+                speedUntil: 0,
+                obstaclesCleared: false,
+                lastImpactAt: 0,
+                lastDamageAt: 0,
+                lastDamageCause: null,
+                notice: '',
+                noticeSeq: 0,
+            }))
+        },
+        // 兼容手势/按键「开始」：仅在选关界面生效，游玩中按键不得重开计时与状态
         start: () => {
-            set((state)=>{
-                if(state.phase=='ready')
-                    return {phase: 'playing', startTime: Date.now(), endReason: null }
-
-                return {}
-            })
+            if (get().phase !== 'menu') return
+            get().startLevel()
         },
         restart: () => {
-            set(()=>{
-                // 任何阶段都可重新开始，并重新随机生成地形与道具
-                return {
-                    phase: 'ready',
-                    blocksSeed: Math.random(),
-                    endReason: null,
-                    speed: 0,
-                    health: MAX_HEALTH,
-                    inventory: ['invincible'],
-                    invincibleUntil: 0,
-                    speedUntil: 0,
-                    obstaclesCleared: false,
-                    lastImpactAt: 0,
-                    lastDamageAt: 0,
-                    lastDamageCause: null,
-                    notice: '',
-                    noticeSeq: 0,
-                }
-            })
+            const state = get()
+            state.startLevel(state.level.fixed ? state.level.id : RANDOM_LEVEL_ID)
+        },
+        backToMenu: () => {
+            set(() => ({
+                phase: 'menu',
+                endReason: null,
+                speed: 0,
+                health: MAX_HEALTH,
+                inventory: ['invincible'],
+                invincibleUntil: 0,
+                speedUntil: 0,
+                obstaclesCleared: false,
+                lastImpactAt: 0,
+                lastDamageAt: 0,
+                lastDamageCause: null,
+                notice: '',
+                noticeSeq: 0,
+            }))
         },
         end: (reason = 'finish') => {
             set((state)=>{
@@ -120,14 +152,16 @@ export default create(subscribeWithSelector<GameState>((set, get) => {
             })
         },
         resolveImpact: ({ damage }) => {
+            if(!damage) return
+            // 先结算扣血：仅在真实扣血成功（非无敌期、不在扣血冷却内、playing 阶段）时播放碎屏演出。
+            // applyDamage 内部 600ms 扣血冷却天然大于 250ms 演出防抖，不会出现「有特效不掉血」。
+            const applied = get().applyDamage(damage.amount, damage.cause)
+            if(!applied) return
             const now = Date.now()
-            // 先发出重击演出事件，再结算伤害：致命撞击也能正常播放碎屏
             set((state)=>{
-                if(state.phase != 'playing') return {}
                 if(now - state.lastImpactAt < IMPACT_DEBOUNCE_MS) return {}
                 return { hitSeq: state.hitSeq + 1, lastImpactAt: now }
             })
-            if(damage) get().applyDamage(damage.amount, damage.cause)
         },
         applyDamage: (amount, cause) => {
             let applied = false

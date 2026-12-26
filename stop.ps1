@@ -30,7 +30,7 @@ $procs = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Obj
     $_.Name -match '^(python|pythonw|node)\.exe$' -and $_.CommandLine -and (
         ($_.CommandLine -like '*bridge_server.py*') -or
         ($_.CommandLine -like '*dev-all.mjs*') -or
-        ($_.CommandLine -like '*react-router*' -and $_.CommandLine -like '*gameByReact-main*')
+        ($_.CommandLine -like '*react-router*' -and $_.CommandLine -like '*gameByReact-*')
     )
 }
 foreach ($p in $procs) {
