@@ -1,0 +1,14 @@
+{
+  "files.watcherExclude": {
+    "**/.venv-gesture/**": true
+  },
+  "search.exclude": {
+    "**/.venv-gesture/**": true
+  },
+  "files.exclude": {
+    "**/.venv-gesture/**": true
+  },
+  "python.analysis.exclude": [
+    "**/.venv-gesture/**"
+  ]
+}

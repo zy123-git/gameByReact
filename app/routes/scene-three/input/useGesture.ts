@@ -13,8 +13,8 @@ const JUMP_FAST_CONF = 0.85
 const JUMP_FAST_FRAMES = 1
 const JUMP_CONFIRM_FRAMES = 2
 // 手势标签与语义（与 labels.json 对应）
-const MOVE_LABEL = 'pause'  // 握拳（HaGRID fist 并入 pause）：移动
-const JUMP_LABEL = 'palm'   // 张掌：跳跃
+const MOVE_LABEL = 'palm'   // 张掌：移动
+const JUMP_LABEL = 'pause'  // 暂停（HaGRID fist 并入 pause）：跳跃
 const START_LABEL = 'start' // 开始：等效点击「点击开始」
 // 四个新增单次触发手势（均取自 18 类模型，与 palm / pause / start 区分明显）
 const RESTART_LABEL = 'dislike'                       // 拇指向下：重新开始
@@ -155,7 +155,7 @@ export default function useGesture() {
                     useGame.getState().start()
                 }
             } else if (phase === 'playing') {
-                // 2) 移动：仅握拳手势生效，按画面四边 3/7 分区触发，中心区域不移动
+                // 2) 移动：仅张掌手势生效，按画面四边 3/7 分区触发，中心区域不移动
                 if (active === MOVE_LABEL && hand) {
                     // 预览画面已水平镜像：dx 为原始摄像头坐标（右偏为负），对应镜像画面左 3/7 → A，右 3/7 → D
                     const moveX =
@@ -167,7 +167,7 @@ export default function useGesture() {
                     setGestureMove(0, 0)
                 }
 
-                // 3) 跳跃：张掌手势走快速通道，持续维持等效按住空格
+                // 3) 跳跃：暂停（握拳）手势走快速通道，持续维持等效按住空格
                 const jumpValid = hand && label === JUMP_LABEL
                 if (jumpValid) {
                     m.jumpStreak += 1

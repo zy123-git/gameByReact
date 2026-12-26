@@ -2,4 +2,17 @@
     position: relative;
     height: 100vh;
     overflow: hidden;
+
+    /* 共享 HUD 设计变量：严格沿用原计时组件的样式（透明黑 rgba(0,0,0,0.12)、圆角 14px、无边框/模糊/阴影） */
+    --hud-surface: rgba(0, 0, 0, 0.12);
+    --hud-radius: 14px;
+    --hud-pad: 24px;
+
+    /* 层级规范：游玩 HUD < 中央浮层 < toast < 手势卡 < 工具入口 < 抽屉/调试层 */
+    --z-hud: 10;
+    --z-center: 15;
+    --z-toast: 18;
+    --z-gesture: 20;
+    --z-tools: 25;
+    --z-drawer: 30;
 }

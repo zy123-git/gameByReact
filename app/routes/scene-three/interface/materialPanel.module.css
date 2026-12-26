@@ -1,50 +1,48 @@
 .overlay {
   position: absolute;
   inset: 0;
-  z-index: 20;
+  z-index: var(--z-tools, 25);
   pointer-events: none;
   font-family: "ChillCalligraphy", "Microsoft YaHei", sans-serif;
 }
 
+/* 入口收纳到右上工具区，避开左上角的生命值区域，样式对齐原计时组件 */
 .toggle {
   position: absolute;
-  top: 28px;
-  left: 28px;
+  top: 64px;
+  right: 24px;
   pointer-events: auto;
-  padding: 10px 20px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 10px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: var(--hud-radius, 14px);
   color: #ffffff;
-  font-size: 18px;
+  font-size: 16px;
   letter-spacing: 2px;
-  background: rgba(18, 12, 30, 0.5);
-  backdrop-filter: blur(6px);
+  background: var(--hud-surface, rgba(0, 0, 0, 0.12));
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition: background 0.2s ease;
 }
 
 .toggle:hover {
-  background: rgba(18, 12, 30, 0.75);
-  border-color: rgba(255, 255, 255, 0.75);
+  background: rgba(0, 0, 0, 0.26);
 }
 
+/* 展开后从右侧滑出抽屉，底色/圆角沿用计时组件样式 */
 .panel {
   position: absolute;
-  top: 28px;
-  left: 28px;
+  top: 64px;
+  right: 24px;
   width: 320px;
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 56px);
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 88px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   pointer-events: auto;
   color: #ffffff;
-  background: rgba(18, 12, 30, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 16px;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(12px);
+  background: var(--hud-surface, rgba(0, 0, 0, 0.12));
+  border: none;
+  border-radius: var(--hud-radius, 14px);
 }
 
 .header {

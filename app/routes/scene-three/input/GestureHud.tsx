@@ -6,31 +6,30 @@ const panelStyle: CSSProperties = {
     position: 'fixed',
     right: 16,
     bottom: 16,
-    width: 220,
+    width: 'clamp(168px, 15vw, 196px)',
     padding: 12,
-    borderRadius: 12,
-    background: 'rgba(10, 14, 24, 0.9)',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
-    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
+    borderRadius: 'var(--hud-radius, 14px)',
+    background: 'var(--hud-surface, rgba(0, 0, 0, 0.12))',
+    border: 'none',
     color: '#e5e7eb',
-    fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+    fontFamily: '"Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif',
     fontSize: 12,
     lineHeight: 1.5,
-    zIndex: 30,
+    zIndex: 'var(--z-gesture, 20)',
 }
 
 const headerStyle: CSSProperties = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: 6,
 }
 
 const buttonStyle: CSSProperties = {
     cursor: 'pointer',
     border: 'none',
     borderRadius: 8,
-    padding: '4px 12px',
+    padding: '4px 10px',
     fontSize: 12,
     fontWeight: 600,
     color: '#06231c',
@@ -39,8 +38,8 @@ const buttonStyle: CSSProperties = {
 
 const linkStyle: CSSProperties = {
     display: 'block',
-    marginTop: 8,
-    padding: '5px 8px',
+    marginTop: 6,
+    padding: '4px 8px',
     borderRadius: 8,
     border: '1px solid rgba(94, 234, 212, 0.35)',
     color: '#5eead4',
@@ -50,18 +49,50 @@ const linkStyle: CSSProperties = {
 }
 
 const barTrackStyle: CSSProperties = {
-    height: 6,
-    borderRadius: 3,
+    height: 4,
+    borderRadius: 2,
     background: 'rgba(255, 255, 255, 0.12)',
     overflow: 'hidden',
     marginTop: 4,
 }
 
+const resultRowStyle: CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginTop: 4,
+}
+
+const coordStyle: CSSProperties = {
+    color: '#9ca3af',
+    fontSize: 11,
+    lineHeight: 1.5,
+}
+
+const detailsStyle: CSSProperties = {
+    marginTop: 8,
+    color: '#9ca3af',
+    fontSize: 11,
+}
+
+const summaryStyle: CSSProperties = {
+    cursor: 'pointer',
+    color: '#cbd5e1',
+    fontSize: 11,
+    userSelect: 'none',
+}
+
+const hintStyle: CSSProperties = {
+    marginTop: 6,
+    lineHeight: 1.6,
+}
+
 const padStyle: CSSProperties = {
     position: 'relative',
-    width: 56,
-    height: 56,
-    borderRadius: 10,
+    width: 44,
+    height: 44,
+    borderRadius: 8,
     background: 'rgba(255, 255, 255, 0.08)',
     border: '1px solid rgba(255, 255, 255, 0.14)',
     flexShrink: 0,
@@ -69,8 +100,8 @@ const padStyle: CSSProperties = {
 
 const padDotStyle: CSSProperties = {
     position: 'absolute',
-    width: 10,
-    height: 10,
+    width: 8,
+    height: 8,
     borderRadius: '50%',
     background: '#5eead4',
     boxShadow: '0 0 8px rgba(94, 234, 212, 0.8)',
@@ -85,7 +116,7 @@ const previewWrapStyle: CSSProperties = {
     overflow: 'hidden',
     background: '#0b1020',
     border: '1px solid rgba(255, 255, 255, 0.1)',
-    marginBottom: 8,
+    marginBottom: 6,
 }
 
 const previewCanvasStyle: CSSProperties = {
@@ -221,14 +252,7 @@ export default function GestureHud() {
                                     {status === 'ready' ? '等待画面…' : '连接手势服务中…'}
                                 </div>
                             </div>
-                            <div
-                                style={{
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    marginTop: 4,
-                                }}
-                            >
+                            <div style={resultRowStyle}>
                                 <span style={{ fontWeight: 600 }}>
                                     {showResult ? (hand ? labelCn : '未检测到手') : '连接手势服务中…'}
                                 </span>
@@ -241,7 +265,7 @@ export default function GestureHud() {
                                     style={{
                                         height: '100%',
                                         width: `${showResult && hand ? Math.round(confidence * 100) : 0}%`,
-                                        borderRadius: 3,
+                                        borderRadius: 2,
                                         background: 'linear-gradient(90deg, #34d399, #5eead4)',
                                         transition: 'width 0.12s linear',
                                     }}
@@ -252,38 +276,41 @@ export default function GestureHud() {
                                 style={{
                                     display: 'flex',
                                     alignItems: 'center',
-                                    gap: 12,
-                                    marginTop: 10,
+                                    gap: 10,
+                                    marginTop: 8,
                                 }}
                             >
                                 <div style={padStyle}>
                                     <div style={{ ...padDotStyle, left: dotLeft, top: dotTop }} />
                                 </div>
-                                <div style={{ color: '#9ca3af', fontSize: 11 }}>
+                                <div style={coordStyle}>
                                     <div>移动 X {dx.toFixed(2)}</div>
                                     <div>移动 Z {dy.toFixed(2)}</div>
                                 </div>
                             </div>
 
-                            <div style={{ marginTop: 8, color: '#9ca3af', fontSize: 11 }}>
-                                {phase === 'playing' ? (
-                                    <>
-                                        移动：握拳（四边 3/7 区域）｜跳跃：张掌
-                                        <br />
-                                        重新开始：拇指向下
-                                        <br />
-                                        道具栏 1 / 2 / 3：点赞 / OK / 摇滚（或按键 1 / 2 / 3）
-                                    </>
-                                ) : phase === 'ready' ? (
-                                    <span style={{ color: '#fbbf24' }}>
-                                        做「开始」手势，或点击画面中央「点击开始」/ 按任意键进入游戏
-                                    </span>
-                                ) : (
-                                    <span style={{ color: '#fbbf24' }}>
-                                        本局已结束，点击「重新开始」或做「拇指向下」手势
-                                    </span>
-                                )}
-                            </div>
+                            <details style={detailsStyle}>
+                                <summary style={summaryStyle}>手势说明</summary>
+                                <div style={hintStyle}>
+                                    {phase === 'playing' ? (
+                                        <>
+                                            移动：张掌（四边 3/7 区域）｜跳跃：暂停（握拳）
+                                            <br />
+                                            重新开始：拇指向下
+                                            <br />
+                                            道具栏 1 / 2 / 3：点赞 / OK / 摇滚（或按键 1 / 2 / 3）
+                                        </>
+                                    ) : phase === 'ready' ? (
+                                        <span style={{ color: '#fbbf24' }}>
+                                            做「开始」手势，或点击画面中央「点击开始」/ 按任意键进入游戏
+                                        </span>
+                                    ) : (
+                                        <span style={{ color: '#fbbf24' }}>
+                                            本局已结束，点击「重新开始」或做「拇指向下」手势
+                                        </span>
+                                    )}
+                                </div>
+                            </details>
                         </>
                     )}
 

@@ -7,6 +7,18 @@ import useItemHotkeys from "../input/useItemHotkeys"
 
 const SLOT_GESTURES = ['点赞', 'OK', '摇滚']
 
+// 灰白低多边形爱心：6 个三角切面，灰色阶由浅到深
+function LowPolyHeart() {
+    return <svg className={styles.heartIcon} viewBox="0 0 32 30" aria-hidden="true">
+        <polygon points="16,8 9,3 2,10" fill="#f9fafb" />
+        <polygon points="16,8 2,10 8,17" fill="#e5e7eb" />
+        <polygon points="16,8 8,17 16,28" fill="#d1d5db" />
+        <polygon points="16,8 23,3 30,10" fill="#e5e7eb" />
+        <polygon points="16,8 30,10 24,17" fill="#d1d5db" />
+        <polygon points="16,8 24,17 16,28" fill="#9ca3af" />
+    </svg>
+}
+
 export default function Interface(){
     const time = useRef<HTMLSpanElement>(null)
     const speed = useRef<HTMLSpanElement>(null)
@@ -93,6 +105,55 @@ export default function Interface(){
         '到达终点，挑战成功'
 
     return <div className={styles.interface}>
+        {/* 左上纵向状态栏：生命值在上，道具栏缩小后紧贴其下 */}
+        <div className={styles.statusRail}>
+            {/* 生命值：100 滴血，撞击 -10，红色爱心 +30 */}
+            <div className={styles.hearts}>
+                <div className={styles.vitalsRow}>
+                    <LowPolyHeart />
+                    <span className={styles.heartsLabel}>生命 {health}/{MAX_HEALTH}</span>
+                    <div className={styles.hpBar}>
+                        <div className={styles.hpFill} style={{ width: `${(health / MAX_HEALTH) * 100}%` }} />
+                    </div>
+                </div>
+                {/* 增益行固定占位，出现/消失不改变卡片尺寸 */}
+                <div className={styles.buffRow}>
+                    {invincibleLeft > 0 && <span className={styles.buffInvincible}>无敌 {invincibleLeft.toFixed(1)}s</span>}
+                    {speedLeft > 0 && <span className={styles.buffSpeed}>加速 {speedLeft.toFixed(1)}s</span>}
+                    {obstaclesCleared && <span className={styles.buffClear}>障碍已清除</span>}
+                </div>
+            </div>
+
+            {/* 道具栏：最多 3 个，手势或点击使用 */}
+            <div className={styles.inventory}>
+                <div className={styles.inventoryLabel}>道具栏（{inventory.length}/{MAX_ITEMS}）</div>
+                <div className={styles.slots}>
+                    {Array.from({ length: MAX_ITEMS }, (_, i) => {
+                        const item: ItemType | undefined = inventory[i]
+                        const info = item ? ITEM_INFO[item] : null
+                        return <button
+                            key={i}
+                            type="button"
+                            className={styles.slot}
+                            style={info ? { borderColor: info.color, boxShadow: `0 0 8px ${info.color}55` } : undefined}
+                            onClick={(event)=>{
+                                event.currentTarget.blur()
+                                useItem(i)
+                            }}
+                            disabled={!item || phase !== 'playing'}
+                            title={info ? `${info.name}（按键 ${i + 1} / 手势：${SLOT_GESTURES[i]}）` : '空道具栏'}
+                        >
+                            <span className={styles.slotIndex}>{i + 1}</span>
+                            <span className={styles.slotDot} style={{ background: info?.color ?? 'transparent' }} />
+                            <span className={styles.slotName}>{info?.short ?? '空'}</span>
+                            <span className={styles.slotGesture}>{SLOT_GESTURES[i]}</span>
+                        </button>
+                    })}
+                </div>
+            </div>
+        </div>
+
+        {/* 顶部居中：计时与速度（恢复原有样式与位置） */}
         <div className={styles.hud}>
             <div className={styles.time}>
                 <span ref={time}>0.00</span>
@@ -104,47 +165,9 @@ export default function Interface(){
             </div>
         </div>
 
-        {/* 生命值：100 滴血，撞击 -10，红色爱心 +30 */}
-        <div className={styles.hearts}>
-            <span className={styles.heartFull}>♥</span>
-            <span className={styles.heartsLabel}>生命 {health}/{MAX_HEALTH}</span>
-            <div className={styles.hpBar}>
-                <div className={styles.hpFill} style={{ width: `${(health / MAX_HEALTH) * 100}%` }} />
-            </div>
-            {invincibleLeft > 0 && <span className={styles.buffInvincible}>无敌 {invincibleLeft.toFixed(1)}s</span>}
-            {speedLeft > 0 && <span className={styles.buffSpeed}>加速 {speedLeft.toFixed(1)}s</span>}
-            {obstaclesCleared && <span className={styles.buffClear}>障碍已清除</span>}
-        </div>
-
         {showNotice && notice && <div className={styles.notice}>{notice}</div>}
 
-        {/* 道具栏：最多 3 个，手势或点击使用 */}
-        <div className={styles.inventory}>
-            <div className={styles.inventoryLabel}>道具栏（{inventory.length}/{MAX_ITEMS}）</div>
-            <div className={styles.slots}>
-                {Array.from({ length: MAX_ITEMS }, (_, i) => {
-                    const item: ItemType | undefined = inventory[i]
-                    const info = item ? ITEM_INFO[item] : null
-                    return <button
-                        key={i}
-                        type="button"
-                        className={styles.slot}
-                        style={info ? { borderColor: info.color, boxShadow: `0 0 10px ${info.color}55` } : undefined}
-                        onClick={(event)=>{
-                            event.currentTarget.blur()
-                            useItem(i)
-                        }}
-                        disabled={!item || phase !== 'playing'}
-                        title={info ? `${info.name}（按键 ${i + 1} / 手势：${SLOT_GESTURES[i]}）` : '空道具栏'}
-                    >
-                        <span className={styles.slotIndex}>{i + 1}</span>
-                        <span className={styles.slotDot} style={{ background: info?.color ?? 'transparent' }} />
-                        <span className={styles.slotName}>{info?.short ?? '空'}</span>
-                        <span className={styles.slotGesture}>{SLOT_GESTURES[i]}</span>
-                    </button>
-                })}
-            </div>
-        </div>
+        { phase !== 'playing' && <div className={styles.stageMask} /> }
 
         { phase=='ready' && (
             <div className={styles.start} onClick={start}>
