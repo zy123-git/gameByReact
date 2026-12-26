@@ -45,7 +45,7 @@ export default function GestureGuide() {
         return () => window.clearTimeout(timer)
     }, [guideOpen, phase])
 
-    // 选关/结算阶段不展示速览；仅游玩中通过右下角入口打开
+    // 选关页面通过顶部按钮打开（不显示右下角浮动入口）；游玩/结算阶段由右下角入口打开
 
     const onPanelKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
         if (event.key !== 'Escape') return
@@ -60,7 +60,7 @@ export default function GestureGuide() {
 
     return (
         <>
-            {!guideOpen && (
+            {!guideOpen && phase !== 'menu' && (
                 <div className={styles.dock} role="group" aria-label="手势指南与映射设置快捷入口">
                     <button
                         type="button"

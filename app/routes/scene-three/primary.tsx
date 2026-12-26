@@ -70,8 +70,9 @@ export default function home() {
             <MaterialPanel />
           </KeyboardControls>
       }
-      {/* 手势面板与设置层固定在顶层同一位置：进出游戏/选关切换时不会卸载重连摄像头/识别服务 */}
-      <GestureHud />
+      {/* 手势面板与设置层固定在顶层同一位置：进出游戏/选关切换时不会卸载重连摄像头/识别服务；
+          选关页面只通过顶部按钮打开手势指南/映射设置，不显示右下角手势控制面板与浮动入口 */}
+      <GestureHud visible={phase !== 'menu'} />
       <GestureGuide />
       <GestureMappingSettings />
     </div>

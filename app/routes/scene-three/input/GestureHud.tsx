@@ -15,7 +15,7 @@ const panelStyle: CSSProperties = {
     background: 'var(--hud-surface, rgba(0, 0, 0, 0.12))',
     border: 'none',
     color: '#e5e7eb',
-    fontFamily: '"Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif',
+    fontFamily: '"ChillCalligraphy", "Microsoft YaHei", sans-serif',
     fontSize: 12,
     lineHeight: 1.5,
     zIndex: 'var(--z-gesture, 20)',
@@ -150,7 +150,12 @@ const STATUS_COLOR = {
     error: '#f87171',
 } as const
 
-export default function GestureHud() {
+type Props = {
+    /** 选关页面隐藏手势控制面板，但保持组件挂载以避免 WebSocket 断开重连 */
+    visible?: boolean
+}
+
+export default function GestureHud({ visible = true }: Props) {
     // 手势状态只保存在 HUD 这个叶子组件内，避免每次识别结果更新都重渲染整个 3D 场景
     const {
         enabled,
@@ -234,7 +239,10 @@ export default function GestureHud() {
     const dotTop = `${50 - Math.max(-1, Math.min(1, dy)) * 42}%`
 
     return (
-        <div style={panelStyle}>
+        <div
+            style={visible ? panelStyle : { ...panelStyle, display: 'none' }}
+            aria-hidden={!visible}
+        >
             <div style={headerStyle}>
                 <span style={{ fontWeight: 600, fontSize: 13 }}>手势控制</span>
                 <button type="button" style={buttonStyle} onClick={toggle}>

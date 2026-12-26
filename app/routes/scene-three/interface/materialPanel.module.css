@@ -66,7 +66,7 @@
   font-size: 12px;
   letter-spacing: 0.5px;
   color: rgba(255, 255, 255, 0.62);
-  font-family: "Microsoft YaHei", sans-serif;
+  font-family: "ChillCalligraphy", "Microsoft YaHei", sans-serif;
 }
 
 .close {
@@ -156,7 +156,7 @@
 .currentName {
   font-size: 12px;
   color: rgba(255, 255, 255, 0.58);
-  font-family: "Microsoft YaHei", sans-serif;
+  font-family: "ChillCalligraphy", "Microsoft YaHei", sans-serif;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
