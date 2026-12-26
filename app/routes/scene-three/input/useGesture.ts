@@ -7,12 +7,12 @@ import { useGestureMappingStore } from '../gesture-mapping/store'
 
 const WS_URL = (import.meta.env.VITE_GESTURE_WS as string | undefined) ?? 'ws://127.0.0.1:8765'
 
-// 状态机参数（手势服务推理约 28fps；置信度阈值由服务端/独立面板统一控制）
-const CONFIRM_FRAMES = 3
-// 跳跃快速通道：高置信度 1 帧触发，其余有效帧连续 2 帧触发，不等 3 帧稳定
-const JUMP_FAST_CONF = 0.85
-const JUMP_FAST_FRAMES = 1
-const JUMP_CONFIRM_FRAMES = 2
+// 状态机参数（手势服务按摄像头新帧推理，最高 60fps；置信度阈值由服务端/独立面板统一控制）
+// 全局稳定确认帧数：连续 2 帧同类即更新（原 3 帧），移动 / 开始 / 重开 / 道具响应更快
+const CONFIRM_FRAMES = 2
+// 跳跃快速通道：服务端平滑后的稳定标签达标即触发；若平滑前的原始 top-1 已是当前跳跃手势且置信度 >= 该值，
+// 不等概率 EMA 爬升，当帧立即触发（单帧判定），显著降低起跳延迟
+const JUMP_FAST_CONF = 0.8
 // 动作与手势的绑定不再写死，统一从 gesture-mapping store 动态读取：
 // 默认 张掌=移动、握拳=跳跃、开始=开始游戏、拇指向下=重新开始、点赞/OK/摇滚=道具栏 1/2/3，
 // 用户可在界面「手势映射设置」中自由调整并持久化到本机。
@@ -57,7 +57,6 @@ export default function useGesture() {
         stableClass: 'neutral',
         startArmed: true,
         actionArmed: true,
-        jumpStreak: 0,
     })
 
     // 手势开启期间让游戏渲染主动让出资源；关闭后恢复满档
@@ -97,7 +96,6 @@ export default function useGesture() {
         machine.stableClass = 'neutral'
         machine.startArmed = true
         machine.actionArmed = true
-        machine.jumpStreak = 0
 
         const handleState = (msg: GestureMessage) => {
             const now = performance.now()
@@ -107,6 +105,9 @@ export default function useGesture() {
             const hand = Boolean(msg.hand)
             const label = hand && msg.label ? msg.label : null
             const confidence = hand ? Number(msg.confidence ?? 0) : 0
+            // 平滑前的原始 top-1（仅用于跳跃快速通道，避免 EMA 带来的多帧延迟）
+            const instantLabel = hand && msg.instant_label ? msg.instant_label : null
+            const instantConf = hand ? Number(msg.instant_confidence ?? 0) : 0
             const dx = hand ? Number(msg.dx ?? 0) : 0
             const dy = hand ? Number(msg.dy ?? 0) : 0
             const phase = useGame.getState().phase
@@ -154,7 +155,6 @@ export default function useGesture() {
 
             if (phase === 'ready') {
                 // 菜单阶段：仅「开始」手势等效点击中央「点击开始」按钮
-                m.jumpStreak = 0
                 setGestureMove(0, 0)
                 if (active === mapping.start && m.startArmed) {
                     m.startArmed = false
@@ -173,17 +173,14 @@ export default function useGesture() {
                     setGestureMove(0, 0)
                 }
 
-                // 3) 跳跃：当前绑定的跳跃手势走快速通道，持续维持等效按住空格
-                const jumpValid = hand && label === mapping.jump
-                if (jumpValid) {
-                    m.jumpStreak += 1
-                    const needFrames = confidence >= JUMP_FAST_CONF ? JUMP_FAST_FRAMES : JUMP_CONFIRM_FRAMES
-                    if (m.jumpStreak >= needFrames) requestJump()
-                } else {
-                    m.jumpStreak = 0
-                }
+                // 3) 跳跃：当前绑定的跳跃手势走快速通道，持续维持等效按住空格。
+                //    - 原始 top-1 已是跳跃手势且置信度 >= JUMP_FAST_CONF：当帧立即触发，不等平滑/多次确认；
+                //    - 否则等待服务端平滑后的稳定标签达到面板阈值（label === mapping.jump）即触发。
+                const instantJump =
+                    instantLabel === mapping.jump && instantConf >= JUMP_FAST_CONF
+                const jumpValid = hand && (label === mapping.jump || instantJump)
+                if (jumpValid) requestJump()
             } else {
-                m.jumpStreak = 0
                 setGestureMove(0, 0)
             }
 

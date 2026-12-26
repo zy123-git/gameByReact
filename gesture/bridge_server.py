@@ -17,6 +17,7 @@
    "display_cn": {...}, "fps": 28, "preview_fps": 24}
   {"type": "state", "ts": ..., "hand": true, "bbox": [...], "label": "start" | null,
    "label_cn": "...", "confidence": 0.93, "raw_label": "start", "raw_confidence": 0.93,
+   "instant_label": "palm", "instant_confidence": 0.97,   # 未平滑原始 top-1（跳跃快速通道）
    "swipe": null, "dx": 0.18, "dy": -0.04, "latency_ms": 15.2, "preview": null}
   预览图以独立二进制 WebSocket 帧（JPEG 字节）发送给已订阅客户端，不占用 JSON/base64。
 """
@@ -106,7 +107,7 @@ def load_classifier_model(model_key: str, device: str = "auto", det_conf: float 
     return GestureRecognizer.load(model=model_key, detector="auto", device=device, conf=det_conf)
 
 
-def open_camera(index: int, width: int, height: int) -> cv2.VideoCapture:
+def open_camera(index: int, width: int, height: int, fps: float = 60.0) -> cv2.VideoCapture:
     cap = cv2.VideoCapture(index, cv2.CAP_DSHOW)
     if not cap.isOpened():
         cap.release()
@@ -115,9 +116,9 @@ def open_camera(index: int, width: int, height: int) -> cv2.VideoCapture:
         raise RuntimeError(
             f"无法打开摄像头 {index}。请检查摄像头是否被其他程序占用，或用 --camera 指定其它编号。"
         )
-    # 先请求 MJPG，再设置分辨率和帧率，尽量让摄像头稳定输出 30fps
+    # 先请求 MJPG，再设置分辨率与目标帧率（默认请求 60fps；摄像头不支持时由驱动回落到其最高帧率）
     cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
-    cap.set(cv2.CAP_PROP_FPS, 30)
+    cap.set(cv2.CAP_PROP_FPS, max(1.0, float(fps)))
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
     cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
@@ -356,11 +357,15 @@ async def run_bridge(args: argparse.Namespace) -> None:
         print("[gesture] 挥手规则: 关闭（默认，避免动作误触发）", flush=True)
     rules_enabled = rules is not None
 
-    cap = open_camera(args.camera, args.width, args.height)
+    cap = open_camera(args.camera, args.width, args.height, args.camera_fps)
     actual_w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)) or args.width
     actual_h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)) or args.height
     reported_fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
-    print(f"[gesture] 摄像头 {args.camera}: {actual_w}x{actual_h} | 报告帧率: {reported_fps:.1f}fps", flush=True)
+    print(
+        f"[gesture] 摄像头 {args.camera}: {actual_w}x{actual_h} | 请求帧率: {args.camera_fps:.0f}fps | "
+        f"驱动报告: {reported_fps:.1f}fps（实际采集以摄像头硬件能力为准）",
+        flush=True,
+    )
 
     game_rec.warmup((actual_h, actual_w, 3))
     if demo_rec is not game_rec:
@@ -684,6 +689,10 @@ async def run_bridge(args: argparse.Namespace) -> None:
             hand = game_raw_label is not None
             bbox = out_game.get("bbox")
 
+            # 平滑前的原始 top-1 预测：供前端跳跃手势走单帧快速通道，不必等概率 EMA 爬升
+            instant_label = game_raw_label if hand else None
+            instant_conf = float(game_raw_conf) if hand else 0.0
+
             # 游戏模型 18 类概率 EMA 平滑（原逻辑保持不变）
             if hand and out_game.get("probs"):
                 probs = out_game["probs"]
@@ -833,6 +842,8 @@ async def run_bridge(args: argparse.Namespace) -> None:
                 "swipe": swipe,
                 "dx": round(dx, 4),
                 "dy": round(dy, 4),
+                "instant_label": instant_label,
+                "instant_confidence": round(instant_conf, 4),
                 "latency_ms": out_game.get("latency_ms", 0.0),
                 "preview": None,
                 "game_model": GAME_MODEL_KEY,
@@ -969,7 +980,8 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--camera", type=int, default=0)
     ap.add_argument("--width", type=int, default=640)
     ap.add_argument("--height", type=int, default=480)
-    ap.add_argument("--fps", type=float, default=28.0, help="推理/推送帧率")
+    ap.add_argument("--fps", type=float, default=60.0, help="推理/推送最高帧率（按摄像头实际新帧处理，默认 60）")
+    ap.add_argument("--camera-fps", type=float, default=60.0, help="向摄像头请求的采集帧率（不支持时驱动自动回落）")
     ap.add_argument("--preview-fps", type=float, default=30.0, help="预览图最高帧率（摄像头较慢时自动跟随实际帧率）")
     ap.add_argument("--preview-width", type=int, default=320, help="预览图宽度，0 表示不缩放")
     ap.add_argument("--preview-quality", type=int, default=60, help="预览 JPEG 质量（1-100）")
