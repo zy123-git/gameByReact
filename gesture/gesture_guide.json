@@ -1,0 +1,168 @@
+{
+  "covers_base_url": "/covers/",
+  "note": "每类手势的典型样本：优先取统一测试集（990 张、18 类）中该类预测正确、清晰可辨的最高置信度样本，按标注框裁剪为 320x320 缩略图；缩略图位于 public/gesture-covers/<label>.jpg，由控制面板 HTTP 服务通过 /covers/<label>.jpg 提供。",
+  "gestures": [
+    {
+      "label": "start",
+      "name": "开始",
+      "shortName": "开始",
+      "hand": "伸出一根食指（数字 1）",
+      "defaultUse": "开始游戏（单次触发）",
+      "confidence": 0.9535,
+      "sample": "images/start/hagrid_one_41995ce5-801b-4fb4-8b9f-66c0708efa43.jpg"
+    },
+    {
+      "label": "pause",
+      "name": "暂停",
+      "shortName": "握拳",
+      "hand": "握拳（HaGRID fist 并入 pause）",
+      "defaultUse": "移动（四边 3/7 分区持续）",
+      "confidence": 0.9241,
+      "sample": "images/pause/A-mmd-0010.png"
+    },
+    {
+      "label": "next",
+      "name": "下一首",
+      "shortName": "下一首",
+      "hand": "食指 + 中指伸出，V 字（掌心朝镜头）",
+      "defaultUse": "未绑定（仅 HUD 显示）",
+      "confidence": 0.9578,
+      "sample": "images/next/K-vta-0001.png"
+    },
+    {
+      "label": "vol_up",
+      "name": "音量 +10",
+      "shortName": "摇滚",
+      "hand": "食指 + 小指伸出（摇滚 / 角手势）",
+      "defaultUse": "道具栏 3（单次触发）",
+      "confidence": 0.9422,
+      "sample": "images/vol_up/hagrid_rock_c5d3cdc4-52bd-4977-8def-1fd7a7e1b562.jpg"
+    },
+    {
+      "label": "call",
+      "name": "打电话",
+      "shortName": "打电话",
+      "hand": "拇指 + 小指伸出（像数字 6）",
+      "defaultUse": "未绑定（仅 HUD 显示）",
+      "confidence": 0.9635,
+      "sample": "images/call/hagrid_call_33113171-08e0-451e-a14a-28e9c8b194de.jpg"
+    },
+    {
+      "label": "dislike",
+      "name": "拇指向下",
+      "shortName": "拇指向下",
+      "hand": "握拳、拇指朝下（倒赞）",
+      "defaultUse": "重新开始（单次触发）",
+      "confidence": 0.9566,
+      "sample": "images/dislike/hagrid_dislike_ba6204a2-f26e-4b1f-b399-6bf332a7fc26.jpg"
+    },
+    {
+      "label": "four",
+      "name": "四",
+      "shortName": "四",
+      "hand": "四根手指伸出",
+      "defaultUse": "未绑定（仅 HUD 显示）",
+      "confidence": 0.9597,
+      "sample": "images/four/hagrid_four_989b6837-dc05-4373-8d28-4fe30a458f57.jpg"
+    },
+    {
+      "label": "like",
+      "name": "点赞",
+      "shortName": "点赞",
+      "hand": "握拳、拇指朝上",
+      "defaultUse": "道具栏 1（单次触发）",
+      "confidence": 0.9475,
+      "sample": "images/like/hagrid_like_532fa204-ef53-4a13-8ea0-3d033f834553.jpg"
+    },
+    {
+      "label": "mute",
+      "name": "静音",
+      "shortName": "静音",
+      "hand": "食指竖在嘴前（“嘘”的手势）",
+      "defaultUse": "未绑定（仅 HUD 显示）",
+      "confidence": 0.943,
+      "sample": "images/mute/hagrid_mute_2d7479cf-2b38-4983-98ef-4531c8b8bd78.jpg"
+    },
+    {
+      "label": "ok",
+      "name": "OK",
+      "shortName": "OK",
+      "hand": "拇指和食指成圈，其余三指伸直",
+      "defaultUse": "道具栏 2（单次触发）",
+      "confidence": 0.95,
+      "sample": "images/ok/hagrid_ok_43817c27-18ab-4345-a7ad-e4a706f701a3.jpg"
+    },
+    {
+      "label": "palm",
+      "name": "张掌",
+      "shortName": "张掌",
+      "hand": "五指张开、掌心朝镜头",
+      "defaultUse": "跳跃（按住持续）",
+      "confidence": 0.9659,
+      "sample": "images/palm/hagrid_palm_12c3a2fd-0e65-4321-9c39-65fccfac769a.jpg"
+    },
+    {
+      "label": "peace_inverted",
+      "name": "反手剪刀手",
+      "shortName": "反手剪刀手",
+      "hand": "手背朝镜头，食指 + 中指 V 字",
+      "defaultUse": "未绑定（仅 HUD 显示）",
+      "confidence": 0.9565,
+      "sample": "images/peace_inverted/hagrid_peace_inverted_0b968952-6526-48ea-a1f2-099c3ddcd81a.jpg"
+    },
+    {
+      "label": "stop",
+      "name": "停止",
+      "shortName": "停止",
+      "hand": "五指并拢、掌心朝前（停止 / 举手）",
+      "defaultUse": "未绑定（仅 HUD 显示）",
+      "confidence": 0.9447,
+      "sample": "images/stop/hagrid_stop_5454b825-5960-4db4-98eb-2b3f5fdd5fe8.jpg"
+    },
+    {
+      "label": "stop_inverted",
+      "name": "反手停止",
+      "shortName": "反手停止",
+      "hand": "手背朝镜头，五指并拢",
+      "defaultUse": "未绑定（仅 HUD 显示）",
+      "confidence": 0.9558,
+      "sample": "images/stop_inverted/hagrid_stop_inverted_6149a952-df7a-4ba2-bdfe-4ec68025f4ba.jpg"
+    },
+    {
+      "label": "three",
+      "name": "三",
+      "shortName": "三",
+      "hand": "三根手指伸出",
+      "defaultUse": "未绑定（仅 HUD 显示）",
+      "confidence": 0.9552,
+      "sample": "images/three/hagrid_three_74b5f9a1-6d2a-452b-8b53-2804c2cb32b2.jpg"
+    },
+    {
+      "label": "three2",
+      "name": "三（另一姿势）",
+      "shortName": "三（另一姿势）",
+      "hand": "拇指 + 食指 + 中指伸出的另一种「三」",
+      "defaultUse": "未绑定（仅 HUD 显示）",
+      "confidence": 0.9671,
+      "sample": "images/three2/hagrid_three2_628cd0d2-1e70-4f71-8db3-872dfb1df17c.jpg"
+    },
+    {
+      "label": "two_up",
+      "name": "双指向上",
+      "shortName": "双指向上",
+      "hand": "食指 + 中指并拢向上",
+      "defaultUse": "未绑定（仅 HUD 显示）",
+      "confidence": 0.9582,
+      "sample": "images/two_up/hagrid_two_up_5068e2e5-84df-4c6d-a269-49f4a08f7e12.jpg"
+    },
+    {
+      "label": "two_up_inverted",
+      "name": "反手双指向上",
+      "shortName": "反手双指向上",
+      "hand": "手背朝镜头，食指 + 中指向上",
+      "defaultUse": "未绑定（仅 HUD 显示）",
+      "confidence": 0.9581,
+      "sample": "images/two_up_inverted/hagrid_two_up_inverted_4eb28163-ff47-48ea-8a7d-0e70b97f17fc.jpg"
+    }
+  ]
+}

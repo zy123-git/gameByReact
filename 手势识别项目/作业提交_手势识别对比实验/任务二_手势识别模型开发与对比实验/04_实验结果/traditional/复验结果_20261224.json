@@ -1,0 +1,50 @@
+{
+  "verify_date": "2026-12-24",
+  "purpose": "复验任务二随包附带的传统模型（SVM / 随机森林）在当前环境是否可加载、可推理",
+  "environment": {
+    "python": "C:/Users/hs/miniconda3/envs/cv/python.exe",
+    "model_files": "03_模型文件/traditional/",
+    "labels_file": "03_模型文件/labels.json",
+    "num_classes": 18
+  },
+  "test_set": {
+    "path": "计算机视觉项目/gameByReact-main_backup_20261224/手势识别项目/手势识别_14类_交接包/dataset",
+    "split": "test",
+    "images": 990,
+    "image_load_seconds": 3.06
+  },
+  "results": [
+    {
+      "model": "HOG+LBP + SVM(RBF)",
+      "file": "03_模型文件/traditional/svm_rbf/model.joblib",
+      "test_accuracy": 0.8596,
+      "macro_f1": 0.8592,
+      "avg_latency_ms": 4.36,
+      "p95_latency_ms": 5.07,
+      "reported_accuracy": 0.8596,
+      "reported_macro_f1": 0.8592,
+      "reported_latency_ms": 4.06,
+      "consistent_with_report": true
+    },
+    {
+      "model": "HOG+LBP + RandomForest",
+      "file": "03_模型文件/traditional/random_forest/model.joblib",
+      "test_accuracy": 0.7636,
+      "macro_f1": 0.7652,
+      "avg_latency_ms": 37.06,
+      "p95_latency_ms": 47.41,
+      "reported_accuracy": 0.7636,
+      "reported_macro_f1": 0.7652,
+      "reported_latency_ms": 34.1,
+      "consistent_with_report": true
+    }
+  ],
+  "single_image_cli_check": {
+    "script": "02_源代码/train/traditional_infer.py",
+    "image": "dataset/images/start/D-aha-0001.png",
+    "svm_rbf_pred": "start",
+    "random_forest_pred": "start",
+    "passed": true
+  },
+  "conclusion": "两个传统模型 joblib 可正常加载并在 18 类测试集上复现报告指标（准确率 85.96% / 76.36%），当前环境可用；单次实测平均耗时略高于报告值（+0.3ms / +3.0ms），属正常运行时波动。"
+}

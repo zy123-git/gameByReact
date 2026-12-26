@@ -1,6 +1,9 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import useGame from '../stroe/useGame'
 import useGesture, { subscribeGesturePreview } from './useGesture'
+import { openGestureConsole } from './gestureConsole'
+import { GESTURE_CATALOG, type GestureLabel } from '../gesture-mapping/catalog'
+import { useGestureMappingStore } from '../gesture-mapping/store'
 
 const panelStyle: CSSProperties = {
     position: 'fixed',
@@ -38,14 +41,18 @@ const buttonStyle: CSSProperties = {
 
 const linkStyle: CSSProperties = {
     display: 'block',
+    width: '100%',
     marginTop: 6,
     padding: '4px 8px',
     borderRadius: 8,
     border: '1px solid rgba(94, 234, 212, 0.35)',
+    background: 'rgba(94, 234, 212, 0.06)',
     color: '#5eead4',
     textAlign: 'center',
     textDecoration: 'none',
+    fontFamily: 'inherit',
     fontSize: 11,
+    cursor: 'pointer',
 }
 
 const barTrackStyle: CSSProperties = {
@@ -157,6 +164,8 @@ export default function GestureHud() {
         toggle,
     } = useGesture()
     const phase = useGame((state) => state.phase)
+    const mapping = useGestureMappingStore((state) => state.mapping)
+    const gestureName = (label: GestureLabel) => GESTURE_CATALOG[label].shortName
     const previewRef = useRef<HTMLCanvasElement>(null)
     const placeholderRef = useRef<HTMLDivElement>(null)
 
@@ -294,19 +303,19 @@ export default function GestureHud() {
                                 <div style={hintStyle}>
                                     {phase === 'playing' ? (
                                         <>
-                                            移动：张掌（四边 3/7 区域）｜跳跃：暂停（握拳）
+                                            移动：{gestureName(mapping.move)}（四边 3/7 区域）｜跳跃：{gestureName(mapping.jump)}
                                             <br />
-                                            重新开始：拇指向下
+                                            重新开始：{gestureName(mapping.restart)}
                                             <br />
-                                            道具栏 1 / 2 / 3：点赞 / OK / 摇滚（或按键 1 / 2 / 3）
+                                            道具栏 1 / 2 / 3：{gestureName(mapping.item1)} / {gestureName(mapping.item2)} / {gestureName(mapping.item3)}（或按键 1 / 2 / 3）
                                         </>
                                     ) : phase === 'menu' ? (
                                         <span style={{ color: '#fbbf24' }}>
-                                            做「开始」手势，或在选关界面点「开始游戏」进入当前关卡
+                                            做「{gestureName(mapping.start)}」手势，或在选关界面点「开始游戏」进入当前关卡
                                         </span>
                                     ) : (
                                         <span style={{ color: '#fbbf24' }}>
-                                            本局已结束，点击「重新开始」或做「拇指向下」手势
+                                            本局已结束，点击「重新开始」或做「{gestureName(mapping.restart)}」手势
                                         </span>
                                     )}
                                 </div>
@@ -314,18 +323,28 @@ export default function GestureHud() {
                         </>
                     )}
 
-                    <a href="http://127.0.0.1:8766/" target="_blank" rel="noreferrer" style={linkStyle}>
+                    <button
+                        type="button"
+                        onClick={openGestureConsole}
+                        title="同一窗口复用：多次点击只会聚焦已打开的手势面板"
+                        style={linkStyle}
+                    >
                         打开手势面板（预览 / 换模型 / 调阈值）
-                    </a>
+                    </button>
                 </>
             )}
 
             {!enabled && (
                 <div style={{ color: '#9ca3af', fontSize: 11 }}>
                     点击「开启」后连接本地手势服务；键盘仍可正常使用。
-                    <a href="http://127.0.0.1:8766/" target="_blank" rel="noreferrer" style={linkStyle}>
+                    <button
+                        type="button"
+                        onClick={openGestureConsole}
+                        title="同一窗口复用：多次点击只会聚焦已打开的手势面板"
+                        style={linkStyle}
+                    >
                         打开独立手势面板
-                    </a>
+                    </button>
                 </div>
             )}
         </div>

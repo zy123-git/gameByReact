@@ -15,6 +15,9 @@ import MaterialPanel from './interface/MaterialPanel';
 import MaterialBinder from './materials/MaterialBinder';
 import useGame from './stroe/useGame';
 import GestureHud from './input/GestureHud';
+import GestureGuide from './gesture-mapping/GestureGuide';
+import GestureMappingSettings from './gesture-mapping/GestureMappingSettings';
+import { useGestureMappingStore } from './gesture-mapping/store';
 
 const KEYBOARD_MAP = [
   {name:"forward",keys:['ArrowUp','KeyW']},
@@ -28,6 +31,12 @@ export default function home() {
   const blocksCount = useGame((state)=>state.blocksCount)
   const blocksSeed = useGame((state)=>state.blocksSeed)
   const phase = useGame((state)=>state.phase)
+  const hydrateGestureMapping = useGestureMappingStore((state)=>state.hydrate)
+
+  // 初始化读取本机保存的手势映射（幂等；SSR 阶段不访问 localStorage）
+  useEffect(()=>{
+    hydrateGestureMapping()
+  },[hydrateGestureMapping])
 
   // 空格只负责跳跃：阻止聚焦在“重新开始”等按钮上时，浏览器按空格触发按钮点击
   useEffect(()=>{
@@ -61,8 +70,10 @@ export default function home() {
             <MaterialPanel />
           </KeyboardControls>
       }
-      {/* 手势面板固定在顶层同一位置：进出游戏切换时不会卸载重连摄像头/识别服务 */}
+      {/* 手势面板与设置层固定在顶层同一位置：进出游戏/选关切换时不会卸载重连摄像头/识别服务 */}
       <GestureHud />
+      <GestureGuide />
+      <GestureMappingSettings />
     </div>
   );
 }

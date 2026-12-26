@@ -1,0 +1,108 @@
+{
+  "total": 6600,
+  "mode": "rebuild",
+  "seed": 42,
+  "split_counts": {
+    "train": 4620,
+    "val": 990,
+    "test": 990
+  },
+  "source_counts": {
+    "archive_yolo": 1200,
+    "dataset": 5400
+  },
+  "derived_rows": 0,
+  "per_class": {
+    "start": {
+      "train": 420,
+      "val": 90,
+      "test": 90
+    },
+    "pause": {
+      "train": 420,
+      "val": 90,
+      "test": 90
+    },
+    "next": {
+      "train": 420,
+      "val": 90,
+      "test": 90
+    },
+    "vol_up": {
+      "train": 420,
+      "val": 90,
+      "test": 90
+    },
+    "call": {
+      "train": 210,
+      "val": 45,
+      "test": 45
+    },
+    "dislike": {
+      "train": 210,
+      "val": 45,
+      "test": 45
+    },
+    "four": {
+      "train": 210,
+      "val": 45,
+      "test": 45
+    },
+    "like": {
+      "train": 210,
+      "val": 45,
+      "test": 45
+    },
+    "mute": {
+      "train": 210,
+      "val": 45,
+      "test": 45
+    },
+    "ok": {
+      "train": 210,
+      "val": 45,
+      "test": 45
+    },
+    "palm": {
+      "train": 210,
+      "val": 45,
+      "test": 45
+    },
+    "peace_inverted": {
+      "train": 210,
+      "val": 45,
+      "test": 45
+    },
+    "stop": {
+      "train": 210,
+      "val": 45,
+      "test": 45
+    },
+    "stop_inverted": {
+      "train": 210,
+      "val": 45,
+      "test": 45
+    },
+    "three": {
+      "train": 210,
+      "val": 45,
+      "test": 45
+    },
+    "three2": {
+      "train": 210,
+      "val": 45,
+      "test": 45
+    },
+    "two_up": {
+      "train": 210,
+      "val": 45,
+      "test": 45
+    },
+    "two_up_inverted": {
+      "train": 210,
+      "val": 45,
+      "test": 45
+    }
+  },
+  "updated_at": "2026-12-22T20:35:05"
+}

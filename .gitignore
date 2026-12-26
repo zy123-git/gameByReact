@@ -17,6 +17,8 @@
 !/gesture/models/hand_detector14.pt
 !/gesture/models/gesture14_mobilenetv2.pth
 !/gesture/models/gesture14_resnet18.pth
+# 传统演示模型（HOG+LBP + SVM / 随机森林），供独立面板演示对比
+!/gesture/models/traditional/
 /logs/
 # 排行榜 SQLite 数据库文件（运行时自动生成，不进入 Git）
 /data/

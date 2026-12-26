@@ -1,0 +1,662 @@
+/* 手势映射设置 + 开始前手势速览 + 右下角快捷入口 */
+
+.backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 56;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    box-sizing: border-box;
+    background: rgba(2, 6, 12, 0.62);
+    backdrop-filter: blur(6px);
+    animation: fadeIn 0.18s ease both;
+}
+
+.settingsBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 66;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    box-sizing: border-box;
+    background: rgba(2, 6, 12, 0.68);
+    backdrop-filter: blur(7px);
+    animation: fadeIn 0.18s ease both;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes panelIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.guidePanel,
+.settingsPanel {
+    width: min(900px, 100%);
+    max-height: calc(100vh - 48px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-sizing: border-box;
+    color: #f1f5f9;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: rgba(8, 16, 26, 0.94);
+    border: 1px solid rgba(110, 231, 255, 0.22);
+    border-radius: 18px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+    outline: none;
+    animation: panelIn 0.2s ease both;
+}
+
+.settingsPanel {
+    width: min(780px, 100%);
+    border-color: rgba(94, 234, 212, 0.24);
+}
+
+.guidePanelFloating {
+    width: min(860px, 100%);
+    max-height: calc(100vh - 96px);
+}
+
+/* ---------------- 标题栏 / 底部按钮 ---------------- */
+
+.panelHeader {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    flex: none;
+}
+
+.headerText {
+    min-width: 0;
+}
+
+.eyebrow {
+    margin: 0 0 5px;
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 12px;
+    line-height: 1.4;
+    letter-spacing: 2.5px;
+    color: #7dd3fc;
+    text-transform: uppercase;
+}
+
+.title {
+    margin: 0;
+    font-family: "ChillCalligraphy", "Microsoft YaHei", sans-serif;
+    font-size: 27px;
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: 2px;
+    color: #ffffff;
+}
+
+.subtitle {
+    margin: 7px 0 0;
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 12px;
+    line-height: 1.65;
+    color: rgba(226, 232, 240, 0.62);
+}
+
+.subtitle strong {
+    color: #99f6e4;
+    font-weight: 600;
+}
+
+.closeButton {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(241, 245, 249, 0.82);
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.closeButton:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.42);
+}
+
+.panelFooter {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 13px 24px 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(3, 8, 14, 0.35);
+}
+
+.footerHint {
+    min-width: 0;
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 12px;
+    line-height: 1.55;
+    color: rgba(226, 232, 240, 0.52);
+}
+
+.footerHint strong {
+    color: #99f6e4;
+    font-weight: 600;
+}
+
+.footerActions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.primaryButton,
+.secondaryButton,
+.ghostButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 18px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.primaryButton {
+    border: none;
+    color: #03211d;
+    background: linear-gradient(135deg, #5eead4, #2dd4bf);
+    box-shadow: 0 6px 18px rgba(45, 212, 191, 0.26);
+}
+
+.primaryButton:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 9px 22px rgba(45, 212, 191, 0.34);
+}
+
+.secondaryButton {
+    border: 1px solid rgba(110, 231, 255, 0.34);
+    color: #cffafe;
+    background: rgba(110, 231, 255, 0.08);
+}
+
+.secondaryButton:hover {
+    border-color: rgba(110, 231, 255, 0.66);
+    background: rgba(110, 231, 255, 0.15);
+}
+
+.ghostButton {
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: rgba(241, 245, 249, 0.82);
+    background: transparent;
+}
+
+.ghostButton:hover {
+    border-color: rgba(255, 255, 255, 0.45);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* ---------------- 手势功能速览 ---------------- */
+
+.guideBody {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 24px 18px;
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(110, 231, 255, 0.32) transparent;
+}
+
+.guideGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.guideCard {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px;
+    box-sizing: border-box;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.guideCard:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(110, 231, 255, 0.3);
+}
+
+.guideCardImage {
+    position: relative;
+    flex: none;
+    width: 92px;
+    height: 92px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #0c1622;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.guideCardImage img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.confidenceBadge {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: rgba(3, 10, 18, 0.8);
+    color: #5eead4;
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.45;
+    letter-spacing: 0.2px;
+    pointer-events: none;
+}
+
+.guideCardBody {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+}
+
+.guideGestureRow {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+}
+
+.guideGestureName {
+    font-family: "ChillCalligraphy", "Microsoft YaHei", sans-serif;
+    font-size: 19px;
+    line-height: 1.2;
+    letter-spacing: 1px;
+    color: #ffffff;
+}
+
+.gestureTag {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 10px;
+    line-height: 1.4;
+    color: #94a3b8;
+}
+
+.guideActionRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+}
+
+.guideActionName {
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: 0.5px;
+    color: #6ee7ff;
+}
+
+.triggerBadge {
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(110, 231, 255, 0.26);
+    background: rgba(110, 231, 255, 0.08);
+    color: #9ceeff;
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 10px;
+    line-height: 1.6;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.guideDesc {
+    margin: 0;
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 11px;
+    line-height: 1.55;
+    color: rgba(226, 232, 240, 0.62);
+}
+
+/* ---------------- 手势映射设置 ---------------- */
+
+.settingsBody {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 24px 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(94, 234, 212, 0.32) transparent;
+}
+
+.feedbackBanner {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 11px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 12px;
+    line-height: 1.55;
+    animation: feedbackIn 0.18s ease both;
+}
+
+@keyframes feedbackIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.feedbackSwap {
+    color: #fde68a;
+    background: rgba(251, 191, 36, 0.1);
+    border-color: rgba(251, 191, 36, 0.4);
+}
+
+.feedbackInfo {
+    color: #ccfbf1;
+    background: rgba(94, 234, 212, 0.08);
+    border-color: rgba(94, 234, 212, 0.32);
+}
+
+.feedbackTag {
+    flex: none;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.55;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    opacity: 0.92;
+}
+
+.feedbackText {
+    flex: 1;
+    min-width: 0;
+}
+
+.settingRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    box-sizing: border-box;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.settingRow:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(94, 234, 212, 0.25);
+}
+
+.settingThumb {
+    flex: none;
+    width: 62px;
+    height: 62px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #0c1622;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.settingThumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.settingInfo {
+    flex: 1;
+    min-width: 0;
+}
+
+.settingTitleRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+}
+
+.settingName {
+    font-family: "ChillCalligraphy", "Microsoft YaHei", sans-serif;
+    font-size: 19px;
+    line-height: 1.2;
+    letter-spacing: 1px;
+    color: #ffffff;
+}
+
+.settingDesc {
+    margin-top: 4px;
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 12px;
+    line-height: 1.55;
+    color: rgba(226, 232, 240, 0.62);
+}
+
+.selectBox {
+    flex: none;
+    width: 196px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.selectLabel {
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 11px;
+    line-height: 1.3;
+    letter-spacing: 1px;
+    color: rgba(226, 232, 240, 0.5);
+}
+
+.select {
+    width: 100%;
+    height: 36px;
+    padding: 0 9px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    border: 1px solid rgba(94, 234, 212, 0.32);
+    background: rgba(4, 10, 18, 0.74);
+    color: #f8fafc;
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+    color-scheme: dark;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.select:hover,
+.select:focus {
+    border-color: #5eead4;
+    box-shadow: 0 0 0 2px rgba(94, 234, 212, 0.15);
+}
+
+.settingNote {
+    margin: 2px 2px 0;
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 11px;
+    line-height: 1.6;
+    color: rgba(226, 232, 240, 0.48);
+}
+
+.settingNote strong {
+    color: #99f6e4;
+    font-weight: 600;
+}
+
+/* ---------------- 右下角快捷入口 ---------------- */
+
+.dock {
+    position: fixed;
+    right: calc(clamp(168px, 15vw, 196px) + 28px);
+    bottom: 16px;
+    z-index: var(--z-tools, 25);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+    animation: dockIn 0.22s ease both;
+}
+
+@keyframes dockIn {
+    from { opacity: 0; transform: translateY(6px) scale(0.94); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.dockButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 13px;
+    box-sizing: border-box;
+    border-radius: var(--hud-radius, 14px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(6, 14, 22, 0.72);
+    color: #f1f5f9;
+    font-family: "Microsoft YaHei", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.26);
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.15s ease;
+}
+
+.dockButton:hover {
+    transform: translateY(-1px);
+    background: rgba(12, 26, 36, 0.88);
+    border-color: rgba(110, 231, 255, 0.45);
+}
+
+.dockButtonPrimary {
+    border-color: rgba(94, 234, 212, 0.38);
+    color: #ccfbf1;
+}
+
+.dockButtonPrimary:hover {
+    border-color: rgba(94, 234, 212, 0.72);
+}
+
+.dockDot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #5eead4;
+    box-shadow: 0 0 8px rgba(94, 234, 212, 0.85);
+    flex: none;
+}
+
+/* ---------------- 窄屏适配 ---------------- */
+
+@media (max-width: 820px) {
+    .backdrop,
+    .settingsBackdrop {
+        padding: 14px;
+    }
+
+    .panelHeader {
+        padding: 16px 16px 12px;
+    }
+
+    .title {
+        font-size: 23px;
+    }
+
+    .guideBody,
+    .settingsBody {
+        padding: 12px 16px 14px;
+    }
+
+    .panelFooter {
+        padding: 12px 16px 14px;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .footerActions {
+        justify-content: flex-end;
+    }
+
+    .guideGrid {
+        grid-template-columns: 1fr;
+    }
+
+    .settingRow {
+        flex-wrap: wrap;
+    }
+
+    .selectBox {
+        width: 100%;
+        padding-left: 74px;
+    }
+
+    .settingNote {
+        display: none;
+    }
+
+    .dock {
+        right: 16px;
+        bottom: 96px;
+    }
+}
