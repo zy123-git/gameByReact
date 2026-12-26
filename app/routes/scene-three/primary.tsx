@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { OrbitControls } from "@react-three/drei";
 import { Physics } from '@react-three/rapier';
 import { KeyboardControls } from '@react-three/drei';
@@ -9,37 +10,59 @@ import BasicLights from "./lights/basicLights"
 import GradientSky from "./lights/GradientSky"
 import Player from './player/basicPlayer';
 import Interface from './interface/basic';
+import LevelSelect from './interface/LevelSelect';
+import MaterialPanel from './interface/MaterialPanel';
+import MaterialBinder from './materials/MaterialBinder';
 import useGame from './stroe/useGame';
 import GestureHud from './input/GestureHud';
+
+const KEYBOARD_MAP = [
+  {name:"forward",keys:['ArrowUp','KeyW']},
+  {name:"backward",keys:['ArrowDown','KeyS']},
+  {name:"leftward",keys:['ArrowLeft','KeyA']},
+  {name:"rightward",keys:['ArrowRight','KeyD']},
+  {name:"jump",keys:['Space']}
+]
 
 export default function home() {
   const blocksCount = useGame((state)=>state.blocksCount)
   const blocksSeed = useGame((state)=>state.blocksSeed)
+  const phase = useGame((state)=>state.phase)
 
-  return <>
+  // 空格只负责跳跃：阻止聚焦在“重新开始”等按钮上时，浏览器按空格触发按钮点击
+  useEffect(()=>{
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Space") return
+      const target = event.target as HTMLElement | null
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return
+      event.preventDefault()
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return ()=>window.removeEventListener("keydown", onKeyDown)
+  },[])
+
+  return (
     <div className={styles.primary}>
-      <KeyboardControls
-        map={[
-          {name:"forward",keys:['ArrowUp','KeyW']},
-          {name:"backward",keys:['ArrowDown','KeyS']},
-          {name:"leftward",keys:['ArrowLeft','KeyA']},
-          {name:"rightward",keys:['ArrowRight','KeyD']},
-          {name:"jump",keys:['Space']}
-        ]}
-      >
-        <GameCanvas>
-          <OrbitControls target={[0,1,4]}/>
-          <GradientSky />
-          <BasicLights />
-          <Physics>
-            <BlockStart count={blocksCount} seed={blocksSeed}/>
-            <Player></Player>
-          </Physics>   
-        </GameCanvas>
-        <Interface></Interface>
-        <GestureHud />
-      </KeyboardControls>
-      
+      { phase === 'menu'
+        // 独立选关界面：选关阶段完全不挂载 3D 场景、物理世界和游戏内 HUD
+        ? <LevelSelect />
+        : <KeyboardControls map={KEYBOARD_MAP}>
+            <GameCanvas>
+              <MaterialBinder />
+              <OrbitControls target={[0,1,4]}/>
+              <GradientSky />
+              <BasicLights />
+              <Physics>
+                <BlockStart count={blocksCount} seed={blocksSeed}/>
+                <Player></Player>
+              </Physics>
+            </GameCanvas>
+            <Interface></Interface>
+            <MaterialPanel />
+          </KeyboardControls>
+      }
+      {/* 手势面板固定在顶层同一位置：进出游戏切换时不会卸载重连摄像头/识别服务 */}
+      <GestureHud />
     </div>
-  </>;
+  );
 }

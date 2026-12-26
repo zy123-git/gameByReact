@@ -1,5 +1,5 @@
 import { CuboidCollider } from "@react-three/rapier"
-import { boxGeometry, floorMaterial2, hazardMaterial, pitMaterial } from "../assets"
+import { HAZARD_GAP, HAZARD_THICKNESS, boxGeometry, createHazardStripGeometry, floorMaterial2, hazardMaterial } from "../assets"
 import type { ObstacleProps } from "./types"
 
 // 断桥窄道：左右各留 0.8 宽通道，中间 2.4 宽深槽（真实挖空，掉入直接失败）。
@@ -8,16 +8,18 @@ const HALF = 2
 const SIDE_WIDTH = 0.8
 const SIDE_CENTER = HALF - SIDE_WIDTH / 2   // 1.6
 const GAP_HALF = HALF - SIDE_WIDTH          // 1.2
+const HAZARD_WIDTH = 0.08
+const HAZARD_Y = HAZARD_GAP + HAZARD_THICKNESS / 2
+const GAP_HAZARD_GEOMETRY = createHazardStripGeometry('z', 4, HAZARD_WIDTH, HAZARD_THICKNESS)
 
 export default function BlockGap({ position = [0, 0, 0] }: ObstacleProps) {
     return <group position={position}>
         {/* 左右窄道 */}
         <mesh geometry={boxGeometry} scale={[SIDE_WIDTH, 0.2, 4]} material={floorMaterial2} position={[SIDE_CENTER, -0.1, 0]} receiveShadow />
         <mesh geometry={boxGeometry} scale={[SIDE_WIDTH, 0.2, 4]} material={floorMaterial2} position={[-SIDE_CENTER, -0.1, 0]} receiveShadow />
-        {/* 深槽底部视觉 + 边缘警示条 */}
-        <mesh geometry={boxGeometry} scale={[GAP_HALF * 2, 0.1, 4]} material={pitMaterial} position={[0, -3, 0]} receiveShadow />
-        <mesh geometry={boxGeometry} scale={[0.08, 0.04, 4]} material={hazardMaterial} position={[GAP_HALF, 0.02, 0]} />
-        <mesh geometry={boxGeometry} scale={[0.08, 0.04, 4]} material={hazardMaterial} position={[-GAP_HALF, 0.02, 0]} />
+        {/* 断口完全镂空（无底板、无碰撞体），只保留边缘警示条 */}
+        <mesh geometry={GAP_HAZARD_GEOMETRY} material={hazardMaterial} position={[GAP_HALF, HAZARD_Y, 0]} receiveShadow />
+        <mesh geometry={GAP_HAZARD_GEOMETRY} material={hazardMaterial} position={[-GAP_HALF, HAZARD_Y, 0]} receiveShadow />
 
         {/* 仅两侧窄道提供碰撞，中间断口完全挖空 */}
         <CuboidCollider args={[SIDE_WIDTH / 2, 0.1, 2]} position={[SIDE_CENTER, -0.1, 0]} friction={1} restitution={0.2} />

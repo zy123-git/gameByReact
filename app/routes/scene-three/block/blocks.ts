@@ -24,10 +24,10 @@ export function isHazardBlock(component: ComponentType<ObstacleProps>) {
 }
 
 // 按权重随机抽取一种地块；avoidHazard=true 时排除坑洞/断桥（避免连续高危地块）
-export function pickBlock(avoidHazard = false): ComponentType<ObstacleProps> {
+export function pickBlock(avoidHazard = false, rng: () => number = Math.random): ComponentType<ObstacleProps> {
     const pool = avoidHazard ? BLOCKS.filter((entry) => !isHazardBlock(entry.component)) : BLOCKS
     const total = pool.reduce((sum, entry) => sum + entry.weight, 0)
-    let roll = Math.random() * total
+    let roll = rng() * total
 
     for (const entry of pool) {
         roll -= entry.weight

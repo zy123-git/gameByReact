@@ -63,7 +63,7 @@
     overflow: hidden; background: #05080f; border: 1px solid var(--border);
     display: flex; align-items: center; justify-content: center;
   }
-  #preview { width: 100%; height: 100%; object-fit: contain; display: none; }
+  #preview { width: 100%; height: 100%; display: none; }
   #previewPlaceholder { color: #5f718c; font-size: 13px; text-align: center; line-height: 1.7; }
   .result-row { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; gap: 12px; }
   .gesture-name { font-size: 22px; font-weight: 700; color: var(--accent); }
@@ -72,7 +72,7 @@
   .conf strong { font-size: 18px; }
   .bar { height: 7px; border-radius: 4px; background: #22304a; overflow: hidden; margin-top: 6px; }
   .bar > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width 0.1s linear; }
-  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
   .stat { background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; }
   .stat .k { font-size: 11px; color: var(--muted); }
   .stat .v { font-size: 14px; font-weight: 600; margin-top: 2px; }
@@ -133,7 +133,7 @@
   <section class="card">
     <h2>摄像头预览（已镜像，自拍视角）</h2>
     <div class="preview-wrap">
-      <img id="preview" alt="摄像头预览" />
+      <canvas id="preview" width="320" height="240"></canvas>
       <div id="previewPlaceholder">等待手势服务画面…<br />请确认已通过 start.bat 启动</div>
     </div>
 
@@ -150,7 +150,8 @@
     </div>
 
     <div class="stats-grid">
-      <div class="stat"><div class="k">推送帧率</div><div class="v" id="statFps">—</div></div>
+      <div class="stat"><div class="k" title="每秒收到的状态消息数">推理帧率</div><div class="v" id="statFps">—</div></div>
+      <div class="stat"><div class="k" title="每秒成功解码并绘制到画面的预览帧数">预览帧率</div><div class="v" id="statPreviewFps">—</div></div>
       <div class="stat"><div class="k">识别耗时</div><div class="v" id="statLatency">—</div></div>
       <div class="stat"><div class="k">检测到手</div><div class="v" id="statHand">否</div></div>
       <div class="stat"><div class="k">挥手规则</div><div class="v" id="statSwipe">已关闭</div></div>
@@ -161,7 +162,7 @@
       <div class="pad-info">
         手部位置（相对画面中心）：<br />
         X <b id="dxVal">0.00</b>（右为正） · Y <b id="dyVal">0.00</b>（上为正）<br />
-        游戏中：张掌后手掌进入四边 3/7 区域移动，握拳跳跃，start 开始游戏
+        游戏中：张掌后手掌进入四边 3/7 区域移动，暂停（握拳）跳跃，start 开始游戏
       </div>
     </div>
 
@@ -202,7 +203,7 @@
 
     <h2 style="margin-top:16px">可识别手势（18 类）</h2>
     <div id="legend" class="legend"></div>
-    <div class="footer-note">游戏中：张掌（palm）后手掌进入画面四边 3/7 区域控制移动（上/下/左/右及组合方向，中心不动）；握拳（pause）跳跃，持续握拳等效按住空格；开始（start）等效点击「点击开始」。</div>
+    <div class="footer-note">游戏中：张掌（palm）后手掌进入画面四边 3/7 区域控制移动（上/下/左/右及组合方向，中心不动）；暂停（pause，握拳）跳跃，持续保持等效按住空格；开始（start）等效点击「点击开始」。</div>
   </section>
 </main>
 
@@ -215,7 +216,7 @@
     statusPill: $('statusPill'), statusText: $('statusText'),
     gestureName: $('gestureName'), gestureSub: $('gestureSub'),
     confValue: $('confValue'), confBar: $('confBar'),
-    statFps: $('statFps'), statLatency: $('statLatency'), statHand: $('statHand'), statSwipe: $('statSwipe'),
+    statFps: $('statFps'), statPreviewFps: $('statPreviewFps'), statLatency: $('statLatency'), statHand: $('statHand'), statSwipe: $('statSwipe'),
     dxVal: $('dxVal'), dyVal: $('dyVal'), padDot: $('padDot'),
     errorBox: $('errorBox'),
     modelSelect: $('modelSelect'), modelHint: $('modelHint'),
@@ -230,8 +231,72 @@
   let syncing = false;
   let config = { classes: [], display_cn: {}, model: 'realtime', conf_threshold: 0.75, det_conf: 0.15, rules_enabled: true, rules_available: true };
   let sendTimer = null;
-  let previewUrl = null;
+  const DEBUG_PREVIEW = new URLSearchParams(location.search).has("debugPreview");
+  let previewFrameCount = 0;
+  let previewTimes = [];
+  let previewBusy = false;
+  let pendingPreviewBuffer = null;
   let stateTimes = [];
+  let previewDrawTimes = [];
+  const FPS_WINDOW_MS = 1000;
+
+  function pruneTimes(times, now) {
+    while (times.length && now - times[0] > FPS_WINDOW_MS) times.shift();
+  }
+
+  function fpsFromTimes(times) {
+    if (times.length < 2) return 0;
+    const span = (times[times.length - 1] - times[0]) / 1000;
+    return span > 0 ? (times.length - 1) / span : 0;
+  }
+
+  // 独立统计：推理帧率 = state 消息到达率；预览帧率 = 实际绘制到 canvas 的帧率
+  setInterval(() => {
+    const now = performance.now();
+    pruneTimes(stateTimes, now);
+    pruneTimes(previewDrawTimes, now);
+    const inferFps = fpsFromTimes(stateTimes);
+    const previewFps = fpsFromTimes(previewDrawTimes);
+    els.statFps.textContent = inferFps ? inferFps.toFixed(1) + ' fps' : '—';
+    els.statPreviewFps.textContent = previewFps ? previewFps.toFixed(1) + ' fps' : '—';
+  }, 500);
+
+  // 预览解码：上一帧还在解码时只保留最新一帧；解码完成立即绘制，避免延迟一帧
+  async function drawPreviewFrame(buffer) {
+    if (previewBusy) {
+      pendingPreviewBuffer = buffer;
+      return;
+    }
+    previewBusy = true;
+    let bitmap = null;
+    try {
+      bitmap = await createImageBitmap(new Blob([buffer], { type: 'image/jpeg' }));
+      const canvas = els.preview;
+      if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+      }
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(bitmap, 0, 0);
+        const now = performance.now();
+        previewDrawTimes.push(now);
+        pruneTimes(previewDrawTimes, now);
+      }
+      canvas.style.display = 'block';
+      els.placeholder.style.display = 'none';
+    } catch (_) {
+      // 忽略单帧解码失败
+    } finally {
+      if (bitmap) bitmap.close();
+      previewBusy = false;
+      if (pendingPreviewBuffer) {
+        const next = pendingPreviewBuffer;
+        pendingPreviewBuffer = null;
+        void drawPreviewFrame(next);
+      }
+    }
+  }
 
   function setStatus(status, text) {
     els.statusPill.className = 'pill ' + status;
@@ -303,9 +368,7 @@
   function handleState(msg) {
     const now = performance.now();
     stateTimes.push(now);
-    while (stateTimes.length && now - stateTimes[0] > 1500) stateTimes.shift();
-    const fps = stateTimes.length > 1 ? (stateTimes.length - 1) / ((now - stateTimes[0]) / 1000) : 0;
-    els.statFps.textContent = fps ? fps.toFixed(1) + ' fps' : '—';
+    pruneTimes(stateTimes, now);
 
     const hand = !!msg.hand;
     const label = msg.label || null;
@@ -353,13 +416,23 @@
     ws.onmessage = (ev) => {
       // 二进制帧为 JPEG 预览图
       if (ev.data instanceof ArrayBuffer) {
-        const blob = new Blob([ev.data], { type: 'image/jpeg' });
-        const nextUrl = URL.createObjectURL(blob);
-        if (previewUrl) URL.revokeObjectURL(previewUrl);
-        previewUrl = nextUrl;
-        els.preview.src = nextUrl;
-        els.preview.style.display = 'block';
-        els.placeholder.style.display = 'none';
+        if (DEBUG_PREVIEW) {
+          const now = performance.now();
+          const frameNo = ++previewFrameCount;
+          const prevAt = previewTimes.length ? previewTimes[previewTimes.length - 1] : 0;
+          const gap = prevAt ? now - prevAt : 0;
+          previewTimes.push(now);
+          while (previewTimes.length > 2 && now - previewTimes[0] > 1000) previewTimes.shift();
+          const previewFps = previewTimes.length > 1
+            ? ((previewTimes.length - 1) * 1000) / (now - previewTimes[0])
+            : 0;
+          console.log(
+            `[preview] #${frameNo} 到达时间=${now.toFixed(1)}ms` +
+            (prevAt ? ` 间隔=${gap.toFixed(1)}ms` : '') +
+            ` 近1秒帧率=${previewFps.toFixed(1)}fps 字节=${ev.data.byteLength}`
+          );
+        }
+        void drawPreviewFrame(ev.data);
         return;
       }
       let msg;

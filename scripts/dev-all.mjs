@@ -16,15 +16,24 @@ const ROOT = path.resolve(__dirname, '..')
 
 const GESTURE_HOST = process.env.GESTURE_HOST ?? '127.0.0.1'
 const GESTURE_PORT = Number(process.env.GESTURE_PORT ?? 8765)
+const UI_PORT = Number(process.env.GESTURE_UI_PORT ?? 8766)
 const CAMERA_INDEX = process.env.GESTURE_CAMERA ?? '0'
 const START_TIMEOUT_MS = Number(process.env.GESTURE_START_TIMEOUT ?? 90000)
 const gestureOnly = process.argv.includes('--gesture-only')
 
-// 自动探测可用的 Python：不绑定任何个人电脑的绝对路径，
-// 优先选择已装齐手势识别依赖的解释器（GESTURE_PYTHON 可强制指定）。
+// 自动探测可用的 Python：项目虚拟环境优先，再扫描常见 conda / Anaconda 环境；
+// 只选择已装齐手势识别依赖的解释器（GESTURE_PYTHON 可强制指定）。
 function listCandidatePythons() {
     const out = []
-    if (process.env.GESTURE_PYTHON) out.push(process.env.GESTURE_PYTHON)
+
+    // 项目内虚拟环境优先：.venv-gesture 是本项目使用 GPU 验证的环境
+    for (const name of ['.venv-gesture', '.venv']) {
+        const candidate = process.platform === 'win32'
+            ? path.join(ROOT, name, 'Scripts', 'python.exe')
+            : path.join(ROOT, name, 'bin', 'python')
+        if (existsSync(candidate)) out.push(candidate)
+    }
+
     if (process.platform === 'win32') {
         const bases = [
             process.env.CONDA_PREFIX,
@@ -79,12 +88,29 @@ function resolvePython() {
     }
     console.error('[dev:all] 未找到已安装手势识别依赖的 Python 环境。')
     console.error('[dev:all] 请先创建虚拟环境并按 gesture/requirements.txt 安装依赖：')
-    console.error('  python -m venv .venv')
-    console.error('  .venv\\Scripts\\activate   (Linux/macOS: source .venv/bin/activate)')
-    console.error('  pip install torch==2.4.1 torchvision==0.19.1 --index-url https://download.pytorch.org/whl/cpu')
+    console.error('  python -m venv .venv-gesture')
+    console.error('  .venv-gesture\\Scripts\\activate   (Linux/macOS: source .venv-gesture/bin/activate)')
+    console.error('  pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu   # 有 NVIDIA 显卡可改用 CUDA 源')
     console.error('  pip install -r gesture/requirements.txt')
     console.error('[dev:all] 或使用 GESTURE_PYTHON 指定解释器路径。')
     process.exit(1)
+}
+
+// 端口被其他程序占用时自动换到备用端口，避免手动改代码或杀掉别人的进程
+function isPortFree(host, port) {
+    return new Promise((resolve) => {
+        const server = net.createServer()
+        server.once('error', () => resolve(false))
+        server.once('listening', () => server.close(() => resolve(true)))
+        server.listen(port, host)
+    })
+}
+
+async function findFreePort(host, preferred, fallbacks) {
+    for (const port of [preferred, ...fallbacks]) {
+        if (await isPortFree(host, port)) return port
+    }
+    throw new Error(`端口均被占用（${[preferred, ...fallbacks].join(', ')}），请通过 GESTURE_PORT / GESTURE_UI_PORT 指定空闲端口`)
 }
 
 function waitForPort(host, port, timeoutMs, child) {
@@ -153,6 +179,10 @@ process.on('SIGTERM', () => shutdown(0))
 
 async function main() {
     const python = resolvePython()
+    const gesturePort = await findFreePort(GESTURE_HOST, GESTURE_PORT, [8785, 8786, 8787, 8788, 8789])
+    const uiPort = await findFreePort(GESTURE_HOST, UI_PORT, [8796, 8797, 8798, 8799, 8800])
+    if (gesturePort !== GESTURE_PORT) console.log(`[dev:all] ${GESTURE_PORT} 被占用，手势服务改用端口 ${gesturePort}`)
+    if (uiPort !== UI_PORT) console.log(`[dev:all] ${UI_PORT} 被占用，控制面板与排行榜 API 改用端口 ${uiPort}`)
     console.log(`[dev:all] Python: ${python}`)
     console.log('[dev:all] 正在启动手势识别服务（首次加载模型约需 20~30 秒）...')
 
@@ -163,7 +193,9 @@ async function main() {
             '--host',
             GESTURE_HOST,
             '--port',
-            String(GESTURE_PORT),
+            String(gesturePort),
+            '--ui-port',
+            String(uiPort),
             '--camera',
             CAMERA_INDEX,
         ],
@@ -176,7 +208,8 @@ async function main() {
     })
 
     try {
-        await waitForPort(GESTURE_HOST, GESTURE_PORT, START_TIMEOUT_MS, bridge)
+        await waitForPort(GESTURE_HOST, gesturePort, START_TIMEOUT_MS, bridge)
+        await waitForPort(GESTURE_HOST, uiPort, 5000, bridge)
     } catch (err) {
         if (!shuttingDown) {
             console.error(`[dev:all] ${err.message}`)
@@ -188,7 +221,8 @@ async function main() {
         return
     }
 
-    console.log(`[dev:all] 手势服务已就绪: ws://${GESTURE_HOST}:${GESTURE_PORT}`)
+    console.log(`[dev:all] 手势服务已就绪: ws://${GESTURE_HOST}:${gesturePort}`)
+    console.log(`[dev:all] 控制面板 / 排行榜 API: http://${GESTURE_HOST}:${uiPort}/`)
     if (gestureOnly) {
         console.log('[dev:all] 仅手势服务模式，按 Ctrl+C 停止')
         return
@@ -200,6 +234,7 @@ async function main() {
     vite = spawn(process.execPath, [reactRouterBin, 'dev'], {
         cwd: ROOT,
         stdio: 'inherit',
+        env: { ...process.env, VITE_LEADERBOARD_API_PORT: String(uiPort) },
     })
     vite.on('exit', (code) => {
         if (shuttingDown) return

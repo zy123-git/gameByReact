@@ -40,8 +40,12 @@ if (-not $nodeCmd) {
 }
 $node = $nodeCmd.Source
 
+$gesturePorts = @(8765, 8785, 8786, 8787, 8788, 8789)
 $beforePorts = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
     Where-Object { $_.LocalPort -ge 5173 -and $_.LocalPort -le 5185 } |
+    Select-Object -ExpandProperty LocalPort -Unique)
+$beforeGesturePorts = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
+    Where-Object { $gesturePorts -contains $_.LocalPort } |
     Select-Object -ExpandProperty LocalPort -Unique)
 
 Write-Host "正在启动手势服务 + 游戏开发服务器（首次加载模型约需 20~30 秒）..." -ForegroundColor Cyan
@@ -52,14 +56,21 @@ Set-Content -Path $pidFile -Value $proc.Id -Encoding ASCII
 
 $deadline = (Get-Date).AddSeconds(120)
 $gestureReady = $false
+$gesturePort = 8765
 $vitePort = $null
 while ((Get-Date) -lt $deadline) {
     Start-Sleep -Milliseconds 700
     if (-not (Get-Process -Id $proc.Id -ErrorAction SilentlyContinue)) { break }
 
-    if (-not $gestureReady -and (Test-Port 8765)) {
-        $gestureReady = $true
-        Write-Host "手势服务已就绪: ws://127.0.0.1:8765" -ForegroundColor Green
+    if (-not $gestureReady) {
+        $foundGesture = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
+            Where-Object { $gesturePorts -contains $_.LocalPort -and $beforeGesturePorts -notcontains $_.LocalPort } |
+            Select-Object -ExpandProperty LocalPort -Unique | Sort-Object)
+        if ($foundGesture.Count -gt 0) {
+            $gestureReady = $true
+            $gesturePort = $foundGesture[0]
+            Write-Host "手势服务已就绪: ws://127.0.0.1:$gesturePort" -ForegroundColor Green
+        }
     }
 
     if ($gestureReady) {
@@ -87,8 +98,8 @@ if (-not $vitePort) {
 
 $url = "http://localhost:$vitePort"
 Write-Host "启动成功！游戏地址: $url" -ForegroundColor Green
-Write-Host "手势服务: ws://127.0.0.1:8765"
-Write-Host "独立手势面板: http://127.0.0.1:8766/（可在游戏右下角点击打开，切换模型/调置信度）" -ForegroundColor Cyan
+Write-Host "手势服务: ws://127.0.0.1:$gesturePort"
+Write-Host "独立手势面板 / 排行榜 API: http://127.0.0.1:8766/（端口被占时自动顺延，实际端口见日志）" -ForegroundColor Cyan
 Write-Host "日志文件: $outLog"
 if (-not $NoBrowser) {
     Start-Process $url
