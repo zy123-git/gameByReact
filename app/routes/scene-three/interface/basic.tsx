@@ -4,6 +4,7 @@ import { ITEM_INFO, type ItemType } from "../block/items/types"
 import { useRef, useEffect, useState } from "react"
 import { addEffect } from "@react-three/fiber"
 import useItemHotkeys from "../input/useItemHotkeys"
+import SignatureForm from "./SignatureForm"
 
 const SLOT_GESTURES = ['点赞', 'OK', '摇滚']
 
@@ -24,9 +25,12 @@ export default function Interface(){
     const speed = useRef<HTMLSpanElement>(null)
 
     const restart = useGame((state)=>state.restart)
-    const start = useGame((state)=>state.start)
+    const backToMenu = useGame((state)=>state.backToMenu)
     const useItem = useGame((state)=>state.useItem)
     const phase = useGame((state)=>state.phase)
+    const level = useGame((state)=>state.level)
+    const startTime = useGame((state)=>state.startTime)
+    const endTime = useGame((state)=>state.endTime)
     const endReason = useGame((state)=>state.endReason)
     const health = useGame((state)=>state.health)
     const inventory = useGame((state)=>state.inventory)
@@ -100,11 +104,12 @@ export default function Interface(){
     const speedLeft = Math.max(0, (speedUntil - now) / 1000)
 
     const endedText =
-        endReason === 'fall' ? '掉入坑洞，生命归零' :
+        endReason === 'fall' ? '掉出赛道，生命归零' :
         endReason === 'health' ? '生命耗尽，挑战失败' :
         '到达终点，挑战成功'
 
     return <div className={styles.interface}>
+        { phase !== 'menu' && <>
         {/* 左上纵向状态栏：生命值在上，道具栏缩小后紧贴其下 */}
         <div className={styles.statusRail}>
             {/* 生命值：100 滴血，撞击 -10，红色爱心 +30 */}
@@ -164,30 +169,42 @@ export default function Interface(){
                 <span className={styles.unit}>m/s</span>
             </div>
         </div>
+        </> }
 
         {showNotice && notice && <div className={styles.notice}>{notice}</div>}
 
-        { phase !== 'playing' && <div className={styles.stageMask} /> }
+        {/* 结算遮罩只在 ended 阶段显示；选关界面由 primary 独立挂载，不再经过本组件 */}
+        { phase === 'ended' && <div className={styles.stageMask} /> }
 
-        { phase=='ready' && (
-            <div className={styles.start} onClick={start}>
-                点击开始
-                <div className={styles.startHint}>或按任意键（WASD / 方向键 / 空格）</div>
-            </div>
-        ) }
         { phase=='ended' && (
-            <div className={styles.reset} onClick={restart}>
+            <div className={styles.reset}>
                 <div>{ endedText }</div>
-                <div className={styles.resetHint}>点击重新开始（或做「拇指向下」手势）</div>
+                <div className={styles.resetResult}>
+                    {endReason === 'finish'
+                        ? `关卡：${level.name} ｜ 用时 ${((endTime - startTime) / 1000).toFixed(2)} s ｜ 剩余血量 ${health}`
+                        : `关卡：${level.name}`}
+                </div>
+                {endReason === 'finish' && level.fixed && (
+                    <SignatureForm
+                        levelId={level.id}
+                        timeMs={Math.max(1, endTime - startTime)}
+                        health={health}
+                    />
+                )}
+                <div className={styles.resetActions}>
+                    <button type="button" className={styles.resetAction} onClick={(e) => { e.currentTarget.blur(); restart() }}>再玩一次</button>
+                    <button type="button" className={styles.resetAction} onClick={(e) => { e.currentTarget.blur(); backToMenu() }}>返回选关</button>
+                </div>
+                <div className={styles.resetHint}>或做「拇指向下」手势重开本关</div>
             </div>
         ) }
-        <button
+        { phase !== 'menu' && <button
             className={styles.restartButton}
             onClick={(event)=>{
                 event.currentTarget.blur()
                 restart()
             }}
             type="button"
-        >重新开始</button>
+        >重新开始</button> }
     </div>
 }

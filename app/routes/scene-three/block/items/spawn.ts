@@ -79,13 +79,16 @@ function isPositionSafe(x: number, z: number, zones: SpawnExclusion[]) {
 }
 
 // 返回地块局部坐标 [x, z]；没有安全点或未配置地块类型时返回 null
-export function sampleItemSpawnPosition(block: ComponentType<ObstacleProps>): [number, number] | null {
+export function sampleItemSpawnPosition(
+    block: ComponentType<ObstacleProps>,
+    rng: () => number = Math.random,
+): [number, number] | null {
     const zones = ITEM_EXCLUSION_ZONES.get(block)
     if (!zones) return null
 
     for (let i = 0; i < MAX_SAMPLE_ATTEMPTS; i++) {
-        const x = (Math.random() * 2 - 1) * SPAWN_BOUNDS.x
-        const z = (Math.random() * 2 - 1) * SPAWN_BOUNDS.z
+        const x = (rng() * 2 - 1) * SPAWN_BOUNDS.x
+        const z = (rng() * 2 - 1) * SPAWN_BOUNDS.z
         if (isPositionSafe(x, z, zones)) return [x, z]
     }
     return null

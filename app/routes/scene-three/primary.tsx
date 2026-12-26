@@ -10,14 +10,24 @@ import BasicLights from "./lights/basicLights"
 import GradientSky from "./lights/GradientSky"
 import Player from './player/basicPlayer';
 import Interface from './interface/basic';
+import LevelSelect from './interface/LevelSelect';
 import MaterialPanel from './interface/MaterialPanel';
 import MaterialBinder from './materials/MaterialBinder';
 import useGame from './stroe/useGame';
 import GestureHud from './input/GestureHud';
 
+const KEYBOARD_MAP = [
+  {name:"forward",keys:['ArrowUp','KeyW']},
+  {name:"backward",keys:['ArrowDown','KeyS']},
+  {name:"leftward",keys:['ArrowLeft','KeyA']},
+  {name:"rightward",keys:['ArrowRight','KeyD']},
+  {name:"jump",keys:['Space']}
+]
+
 export default function home() {
   const blocksCount = useGame((state)=>state.blocksCount)
   const blocksSeed = useGame((state)=>state.blocksSeed)
+  const phase = useGame((state)=>state.phase)
 
   // 空格只负责跳跃：阻止聚焦在“重新开始”等按钮上时，浏览器按空格触发按钮点击
   useEffect(()=>{
@@ -31,32 +41,28 @@ export default function home() {
     return ()=>window.removeEventListener("keydown", onKeyDown)
   },[])
 
-  return <>
+  return (
     <div className={styles.primary}>
-      <KeyboardControls
-        map={[
-          {name:"forward",keys:['ArrowUp','KeyW']},
-          {name:"backward",keys:['ArrowDown','KeyS']},
-          {name:"leftward",keys:['ArrowLeft','KeyA']},
-          {name:"rightward",keys:['ArrowRight','KeyD']},
-          {name:"jump",keys:['Space']}
-        ]}
-      >
-        <GameCanvas>
-          <MaterialBinder />
-          <OrbitControls target={[0,1,4]}/>
-          <GradientSky />
-          <BasicLights />
-          <Physics>
-            <BlockStart count={blocksCount} seed={blocksSeed}/>
-            <Player></Player>
-          </Physics>   
-        </GameCanvas>
-        <Interface></Interface>
-        <MaterialPanel />
-        <GestureHud />
-      </KeyboardControls>
-      
+      { phase === 'menu'
+        // 独立选关界面：选关阶段完全不挂载 3D 场景、物理世界和游戏内 HUD
+        ? <LevelSelect />
+        : <KeyboardControls map={KEYBOARD_MAP}>
+            <GameCanvas>
+              <MaterialBinder />
+              <OrbitControls target={[0,1,4]}/>
+              <GradientSky />
+              <BasicLights />
+              <Physics>
+                <BlockStart count={blocksCount} seed={blocksSeed}/>
+                <Player></Player>
+              </Physics>
+            </GameCanvas>
+            <Interface></Interface>
+            <MaterialPanel />
+          </KeyboardControls>
+      }
+      {/* 手势面板固定在顶层同一位置：进出游戏切换时不会卸载重连摄像头/识别服务 */}
+      <GestureHud />
     </div>
-  </>;
+  );
 }

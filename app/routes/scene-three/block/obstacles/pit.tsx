@@ -1,5 +1,5 @@
 import { CuboidCollider } from "@react-three/rapier"
-import { HAZARD_GAP, HAZARD_THICKNESS, boxGeometry, createHazardStripGeometry, floorMaterial2, hazardMaterial, pitMaterial } from "../assets"
+import { HAZARD_GAP, HAZARD_THICKNESS, boxGeometry, createHazardStripGeometry, floorMaterial2, hazardMaterial } from "../assets"
 import type { ObstacleProps } from "./types"
 
 // 中央方坑：四周留 1.2 宽边条，中间 1.6×1.6 真实挖空。
@@ -22,8 +22,7 @@ export default function BlockPit({ position = [0, 0, 0] }: ObstacleProps) {
         <mesh geometry={boxGeometry} scale={[RIM, 0.2, PIT_HALF * 2]} material={floorMaterial2} position={[RIM_CENTER, -0.1, 0]} receiveShadow />
         <mesh geometry={boxGeometry} scale={[RIM, 0.2, PIT_HALF * 2]} material={floorMaterial2} position={[-RIM_CENTER, -0.1, 0]} receiveShadow />
 
-        {/* 坑底深色视觉（位于深处，仅作视觉参考，无碰撞体）与坑口警示条 */}
-        <mesh geometry={boxGeometry} scale={[PIT_HALF * 2, 0.1, PIT_HALF * 2]} material={pitMaterial} position={[0, -3, 0]} receiveShadow />
+        {/* 坑口完全镂空（无底板、无碰撞体），只保留警示条 */}
         <mesh geometry={PIT_HAZARD_X} material={hazardMaterial} position={[0, HAZARD_Y, PIT_HALF]} receiveShadow />
         <mesh geometry={PIT_HAZARD_X} material={hazardMaterial} position={[0, HAZARD_Y, -PIT_HALF]} receiveShadow />
         <mesh geometry={PIT_HAZARD_Z} material={hazardMaterial} position={[PIT_HALF, HAZARD_Y, 0]} receiveShadow />

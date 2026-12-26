@@ -16,6 +16,7 @@ const ROOT = path.resolve(__dirname, '..')
 
 const GESTURE_HOST = process.env.GESTURE_HOST ?? '127.0.0.1'
 const GESTURE_PORT = Number(process.env.GESTURE_PORT ?? 8765)
+const UI_PORT = Number(process.env.GESTURE_UI_PORT ?? 8766)
 const CAMERA_INDEX = process.env.GESTURE_CAMERA ?? '0'
 const START_TIMEOUT_MS = Number(process.env.GESTURE_START_TIMEOUT ?? 90000)
 const gestureOnly = process.argv.includes('--gesture-only')
@@ -95,6 +96,23 @@ function resolvePython() {
     process.exit(1)
 }
 
+// 端口被其他程序占用时自动换到备用端口，避免手动改代码或杀掉别人的进程
+function isPortFree(host, port) {
+    return new Promise((resolve) => {
+        const server = net.createServer()
+        server.once('error', () => resolve(false))
+        server.once('listening', () => server.close(() => resolve(true)))
+        server.listen(port, host)
+    })
+}
+
+async function findFreePort(host, preferred, fallbacks) {
+    for (const port of [preferred, ...fallbacks]) {
+        if (await isPortFree(host, port)) return port
+    }
+    throw new Error(`端口均被占用（${[preferred, ...fallbacks].join(', ')}），请通过 GESTURE_PORT / GESTURE_UI_PORT 指定空闲端口`)
+}
+
 function waitForPort(host, port, timeoutMs, child) {
     const startedAt = Date.now()
     return new Promise((resolve, reject) => {
@@ -161,6 +179,10 @@ process.on('SIGTERM', () => shutdown(0))
 
 async function main() {
     const python = resolvePython()
+    const gesturePort = await findFreePort(GESTURE_HOST, GESTURE_PORT, [8785, 8786, 8787, 8788, 8789])
+    const uiPort = await findFreePort(GESTURE_HOST, UI_PORT, [8796, 8797, 8798, 8799, 8800])
+    if (gesturePort !== GESTURE_PORT) console.log(`[dev:all] ${GESTURE_PORT} 被占用，手势服务改用端口 ${gesturePort}`)
+    if (uiPort !== UI_PORT) console.log(`[dev:all] ${UI_PORT} 被占用，控制面板与排行榜 API 改用端口 ${uiPort}`)
     console.log(`[dev:all] Python: ${python}`)
     console.log('[dev:all] 正在启动手势识别服务（首次加载模型约需 20~30 秒）...')
 
@@ -171,7 +193,9 @@ async function main() {
             '--host',
             GESTURE_HOST,
             '--port',
-            String(GESTURE_PORT),
+            String(gesturePort),
+            '--ui-port',
+            String(uiPort),
             '--camera',
             CAMERA_INDEX,
         ],
@@ -184,7 +208,8 @@ async function main() {
     })
 
     try {
-        await waitForPort(GESTURE_HOST, GESTURE_PORT, START_TIMEOUT_MS, bridge)
+        await waitForPort(GESTURE_HOST, gesturePort, START_TIMEOUT_MS, bridge)
+        await waitForPort(GESTURE_HOST, uiPort, 5000, bridge)
     } catch (err) {
         if (!shuttingDown) {
             console.error(`[dev:all] ${err.message}`)
@@ -196,7 +221,8 @@ async function main() {
         return
     }
 
-    console.log(`[dev:all] 手势服务已就绪: ws://${GESTURE_HOST}:${GESTURE_PORT}`)
+    console.log(`[dev:all] 手势服务已就绪: ws://${GESTURE_HOST}:${gesturePort}`)
+    console.log(`[dev:all] 控制面板 / 排行榜 API: http://${GESTURE_HOST}:${uiPort}/`)
     if (gestureOnly) {
         console.log('[dev:all] 仅手势服务模式，按 Ctrl+C 停止')
         return
@@ -208,6 +234,7 @@ async function main() {
     vite = spawn(process.execPath, [reactRouterBin, 'dev'], {
         cwd: ROOT,
         stdio: 'inherit',
+        env: { ...process.env, VITE_LEADERBOARD_API_PORT: String(uiPort) },
     })
     vite.on('exit', (code) => {
         if (shuttingDown) return

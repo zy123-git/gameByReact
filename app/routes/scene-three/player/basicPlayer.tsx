@@ -11,9 +11,9 @@ import { sampleZones } from "../block/buffs/runtime"
 import { checkItemPickups } from "../block/items/runtime";
 import { clearJump, controlState, hasBufferedJump, requestJump, resetControl } from "../input/controlState";
 
-// 撞击速度门槛：达到即进入角度判定
-const IMPACT_SPEED_THRESHOLD = 6
-// 正面撞击判定：相对速度与表面外法线夹角需 > 170°（等价余弦阈值）
+// 受伤速度门槛（m/s）：低于此速度碰撞不受伤也不触发重击演出，达到才进入角度判定
+const IMPACT_SPEED_THRESHOLD = 3
+// 正面撞击判定：相对速度与指向球的接触法线夹角需 >= 150°（等价余弦阈值）
 const HEAD_ON_COS = Math.cos(THREE.MathUtils.degToRad(150))
 // 键盘/手势移动：与增益地块统一为「加速度 × 质量 × 物理步长」的冲量换算
 const MOVE_ACCELERATION = 4.2       // m/s²（较原先 5.5 下调约 24%，配合阻尼提升后最高速约降 35%）
@@ -45,7 +45,6 @@ export default function Player(){
     const [smoothedCameraPosition] = useState(()=>new THREE.Vector3)
     const [smoothedCameraTarget] = useState(()=>new THREE.Vector3)
 
-    const start = useGame((state)=>state.start)
     const end = useGame((state)=>state.end)
     const restart = useGame((state)=>state.restart)
     const blocksCount = useGame((state)=>state.blocksCount)
@@ -76,6 +75,9 @@ export default function Player(){
 
     // 碰撞前速度缓存：事件在物理解算之后派发，此时 linvel 已被撞击改变
     const velocity = useRef(new THREE.Vector3())
+    // 最近若干物理子步的碰撞前速度：一帧可能跑多个子步，而碰撞事件在所有子步结束后才统一派发。
+    // 若只取最后一个子步的速度，球早已撞障碍弹开减速，会把真实正撞误判为低速。
+    const velocitySamples = useRef<{ t: number; vx: number; vy: number; vz: number }[]>([])
     // 每根弹跳柱独立的触发冷却，key 为柱子 RigidBody handle
     const bumperCooldowns = useRef(new Map<number, number>())
     // 连击保护：短时间内触发次数过多时停止主动注入能量
@@ -88,6 +90,12 @@ export default function Player(){
 
         const v = rigidBody.linvel()
         velocity.current.set(v.x, v.y, v.z)
+        const nowMs = performance.now()
+        const samples = velocitySamples.current
+        samples.push({ t: nowMs, vx: v.x, vy: v.y, vz: v.z })
+        // 只保留最近 150ms 的子步样本，覆盖低帧率下一帧内的全部子步
+        while (samples.length && nowMs - samples[0].t > 150) samples.shift()
+        if (samples.length > 16) samples.splice(0, samples.length - 16)
         // 供界面读取；界面不走 React 订阅，不会引起重渲染
         useGame.setState({ speed: velocity.current.length() })
 
@@ -214,7 +222,8 @@ export default function Player(){
         }
     }
 
-    // 地面、墙壁、障碍物都参与判定：速度达到门槛，且相对速度与表面法线夹角 > 170° 才触发裂缝演出和扣血
+    // 只有障碍物撞击才参与重击判定：速度达到 3 m/s，且相对速度与表面法线夹角 >= 150° 才触发裂缝演出并扣血。
+    // 地面/地板/坡道不参与：跳跃落地速度约 3.5~4.4 m/s，若参与会在普通落地时触发碎屏却不扣血。
     const collisionEnter = ({ manifold, other }: CollisionEnterPayload)=>{
         const obstacleData = other.rigidBody?.userData as { kind?: string; obstacleType?: string } | undefined
         // 弹跳柱只负责弹开，不扣血，也不触发碎屏演出
@@ -222,53 +231,68 @@ export default function Player(){
             handleBumperImpact(other.rigidBody)
             return
         }
-        if (velocity.current.length() < IMPACT_SPEED_THRESHOLD) return
-        if (manifold.numSolverContacts() === 0) return
+        // 非障碍物（地面、地板砖、坡道等）不触发重击，避免「有碎屏特效但不掉血」
+        const isObstacle = obstacleData?.kind === 'obstacle'
+        if (!isObstacle) return
 
-        const n = manifold.normal()
-        _normal.set(n.x, n.y, n.z)
-        if (_normal.lengthSq() === 0) return
-        _normal.normalize()
+        const otherVel = other.rigidBody?.linvel()
+        _otherVel.set(otherVel?.x ?? 0, otherVel?.y ?? 0, otherVel?.z ?? 0)
 
-        // 用「球心 - 接触点」把法线校正为指向小球一侧，规避 manifold / flipped 的方向约定
-        const contact = manifold.solverContactPoint(0)
-        _contact.set(contact.x, contact.y, contact.z)
+        // 取本帧各物理子步中相对冲击速度最大的样本，避免拿到反弹后的低速
+        _relative.copy(velocity.current).sub(_otherVel)
+        for (const s of velocitySamples.current) {
+            const dx = s.vx - _otherVel.x
+            const dy = s.vy - _otherVel.y
+            const dz = s.vz - _otherVel.z
+            if (dx * dx + dy * dy + dz * dz > _relative.lengthSq()) {
+                _relative.set(dx, dy, dz)
+            }
+        }
+        const relativeSpeed = _relative.length()
+        if (relativeSpeed < IMPACT_SPEED_THRESHOLD) return
+
         const center = body.current?.translation()
         if (!center) return
         _ballCenter.set(center.x, center.y, center.z)
-        _delta.subVectors(_ballCenter, _contact)
-        if (_delta.dot(_normal) < 0) _normal.negate()
 
-        // 相对速度：小球速度 - 对方刚体速度（墙/地面为 0，移动障碍物取该步速度）
-        _relative.copy(velocity.current)
-        const otherVel = other.rigidBody?.linvel()
-        if (otherVel) {
-            _otherVel.set(otherVel.x, otherVel.y, otherVel.z)
-            _relative.sub(_otherVel)
+        const n = manifold.normal()
+        _normal.set(n.x, n.y, n.z)
+        if (manifold.numSolverContacts() > 0 && _normal.lengthSq() > 0) {
+            _normal.normalize()
+            // 用「球心 - 接触点」把法线校正为指向小球一侧，规避 manifold / flipped 的方向约定
+            const contact = manifold.solverContactPoint(0)
+            _contact.set(contact.x, contact.y, contact.z)
+            _delta.subVectors(_ballCenter, _contact)
+            if (_delta.dot(_normal) < 0) _normal.negate()
+        } else {
+            // 回调延迟到反弹后、流形已无 solver 接触点时，用「障碍中心 → 球心」方向兜底
+            const obsPos = other.collider.translation()
+            _normal.set(_ballCenter.x - obsPos.x, _ballCenter.y - obsPos.y, _ballCenter.z - obsPos.z)
+            if (_normal.lengthSq() === 0) return
+            _normal.normalize()
         }
-        const relativeSpeed = _relative.length()
         if (relativeSpeed < 1e-6) return
 
-        // 夹角 > 170° ⇔ cos < cos(170°)
+        // 正撞判定：相对速度与指向球的法线夹角 >= 150° ⇔ cos <= HEAD_ON_COS
         if (_relative.dot(_normal) / relativeSpeed > HEAD_ON_COS) return
 
-        // 通过速度和角度门槛后交给逻辑层统一处理：
-        // 重击事件触发碎屏演出，障碍物碰撞额外附带一次扣血结算
-        const isObstacle = obstacleData?.kind === 'obstacle'
+        // 通过速度、障碍类型与角度门槛后统一结算：扣血成功才播放碎屏演出
         resolveImpact({
-            kind: isObstacle ? 'obstacle' : _normal.y > 0.5 ? 'ground' : 'wall',
-            damage: isObstacle ? { amount: DAMAGE_AMOUNT, cause: 'obstacle' } : undefined,
+            kind: 'obstacle',
+            damage: { amount: DAMAGE_AMOUNT, cause: 'obstacle' },
         })
     }
 
     const reset = ()=>{
         resetControl()
+        velocitySamples.current = []
         lastJumpAt.current = 0
         bumperCooldowns.current.clear()
         bumperChainHits.current = 0
         bumperLastHitAt.current = -Infinity
         body.current?.setGravityScale(1, true)
-        body.current?.setTranslation({x:0,y:0,z:0},true)
+        // 起点地板顶面 y=0，球半径 0.3，从 y=0.4 自然落下，避免嵌进地板
+        body.current?.setTranslation({x:0,y:0.4,z:0},true)
         body.current?.setLinvel({x:0,y:0,z:0},true)
         body.current?.setAngvel({x:0,y:0,z:0},true)
     }
@@ -277,14 +301,15 @@ export default function Player(){
         const unsubscribeRestart = useGame.subscribe(
             (state)=>state.phase,
             (value)=>{
-                if(value=='ready')
+                if(value=='menu')
                     reset()
             }
         )
 
-        // 在 ready 阶段点「重新开始」只换随机种子、phase 不变，因此同时监听种子变化
-        const unsubscribeSeed = useGame.subscribe(
-            (state)=>state.blocksSeed,
+        // 每次 startLevel（含固定关卡「再玩一次」）都会刷新 startTime，
+        // 用它触发复位，避免固定关卡 seed 不变导致球停留在上次失败位置
+        const unsubscribeStart = useGame.subscribe(
+            (state)=>state.startTime,
             ()=>reset()
         )
 
@@ -298,17 +323,12 @@ export default function Player(){
             }
         ) 
 
-        const unsubscribeKeys = subscribeKeys(
-            ()=>{
-                start()
-            }
-        )
-
+        // 本组件只在游玩/结算阶段挂载：按键只用于移动/跳跃，不再绑定「按任意键开始」，
+        // 选关界面的开始统一由独立选关页的「开始游戏」按钮、Enter 键或「开始」手势触发。
         return ()=>{
             unsubscribeJump()
-            unsubscribeKeys()
             unsubscribeRestart()
-            unsubscribeSeed()
+            unsubscribeStart()
             resetControl()
         }
     },[])
